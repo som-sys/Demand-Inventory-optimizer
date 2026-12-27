@@ -79,7 +79,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'LightGBM backtest  /  actual vs predicted'"
+                  "Value": "'Selected model backtest  /  actual vs predicted'"
                 }
               }
             }

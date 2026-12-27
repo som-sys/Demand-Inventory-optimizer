@@ -12,8 +12,7 @@ Evaluation is time-based only (never a random split).
 import warnings
 import numpy as np
 import pandas as pd
-import lightgbm as lgb
-from statsmodels.tsa.holtwinters import ExponentialSmoothing
+
 from config import HORIZON, BACKTEST_FOLDS, SEED
 
 warnings.filterwarnings("ignore")
@@ -69,6 +68,7 @@ def metrics(actual, fc) -> dict:
 
 # ---------------------------------------------------------------- models
 def fit_predict_lgbm(df, train_end, test_mask):
+    import lightgbm as lgb
     tr = df[(df.date <= train_end) & df.units_sold.notna() & df.lag_28.notna()]
     model = lgb.LGBMRegressor(
         objective="poisson", n_estimators=400, learning_rate=0.05, num_leaves=31,
@@ -79,6 +79,7 @@ def fit_predict_lgbm(df, train_end, test_mask):
 
 
 def ets_forecast(series: pd.Series, steps: int) -> np.ndarray:
+    from statsmodels.tsa.holtwinters import ExponentialSmoothing
     y = series.astype(float).values[-365:]
     try:
         fit = ExponentialSmoothing(y, trend="add", damped_trend=True, seasonal="add",
@@ -95,6 +96,8 @@ def predict_all(df, origin, test_dates, products_ids):
     out = []
     # 1) seasonal naive
     out.append(base.assign(model="snaive_wk", forecast=df.loc[mask, "sdow4"].fillna(0).values))
+    if df.attrs.get("weekly_only"):
+        return out[0]
     # 2) ETS per product
     parts = []
     for pid in products_ids:
@@ -103,6 +106,8 @@ def predict_all(df, origin, test_dates, products_ids):
         parts.append(pd.DataFrame({"date": test_dates, "product_id": pid, "forecast": fc}))
     out.append(pd.concat(parts).assign(model="ets"))
     # 3) LightGBM
+    if df.loc[df.date.le(origin) & df.lag_28.notna(), "units_sold"].sum() == 0:
+        return pd.concat(out, ignore_index=True)
     lg, _ = fit_predict_lgbm(df, origin, mask)
     out.append(base.assign(model="lightgbm", forecast=lg))
     return pd.concat(out, ignore_index=True)
@@ -120,7 +125,8 @@ def run_backtest(df, products, horizon=HORIZON, folds=BACKTEST_FOLDS):
         p["fold"] = k
         res.append(p)
         print(f"  fold {k}: origin {origin.date()}  ->  {test_dates[0].date()}..{test_dates[-1].date()}")
-    return pd.concat(res, ignore_index=True)
+    result = pd.concat(res, ignore_index=True)
+    return result[result.groupby("model").fold.transform("nunique") == folds].copy()
 
 
 def summarize(bt):

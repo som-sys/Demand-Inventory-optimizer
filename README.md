@@ -1,62 +1,45 @@
-# Retail inventory and demand planning in Power BI
+# Demand forecasting and inventory planning with Power BI
 
-**Which products should a buyer reorder today, and what would it cost to keep more stock available?**
+Upload your own retail data to explore demand, decide when to reorder, and compare inventory costs. The project starts empty. No example sales, stock levels or precomputed results are loaded.
 
-This Power BI project uses three years of synthetic daily sales for 32 grocery products. The report connects a purchasing list to a 28-day demand forecast and compares five stocking policies over an 84-day simulation.
+## Start locally
 
-[Open the setup guide](powerbi/POWERBI_GUIDE.md) · [Report files](powerbi/Retail.Report/definition/pages) · [Data model and DAX](powerbi/Retail.SemanticModel/model.bim) · [CSV data](powerbi/data)
-
-## A buying decision
-
-The simulated store has **29 bags of sugar** left. At 10.27 bags per day, that covers less than three days. The supplier needs ten days. The suggested order of **165 bags** helps replenish stock, but a buyer should also check whether an earlier delivery is possible.
-
-| Product | Available | Days of cover | Reorder point | Suggested purchase |
-|---|---:|---:|---:|---:|
-| Sugar 5kg | 29 | 2.82 | 127.07 | 165 |
-| Salt 1kg | 129 | 3.31 | 261.96 | 515 |
-| Basmati Rice 5kg | 360 | 28.25 | 118.47 | 0 |
-
-## Explore the report
-
-| Page | Question to investigate |
-|---|---|
-| 01 · Executive overview | Which categories drive revenue? How much money is tied up in inventory? |
-| 02 · Demand analysis | Where did predictions miss actual sales? What demand is forecast for January 1–28, 2026? |
-| 03 · Inventory actions | Which 7 products need orders? Which 12 have excess stock? |
-| 04 · Cost and service | Does carrying more stock reduce the combined cost of storage, ordering and missed sales? |
-
-## What the simulation shows
-
-| Policy | Total cost (model units) | Mean fill rate | Product-days with shortages |
-|---|---:|---:|---:|
-| Baseline | 244,877.30 | 98.88% | 35 |
-| 90% target | 239,335.17 | 98.81% | 47 |
-| 95% target | 227,846.32 | 99.00% | 36 |
-| 97.5% target | 215,488.86 | 99.35% | 25 |
-| 99% target | 199,914.36 | 99.56% | 18 |
-
-The default 95% target cut simulated costs by **7.0%** while adding one product-day with a shortage. The 99% policy had the lowest total cost in this run. Lower lost-sales costs outweighed additional holding costs. These results depend on fixed supplier lead times and assumed lost sales. They do not establish savings for a real retailer.
-
-## Run the project
-
-Download the full repository and follow the [Power BI setup](powerbi/POWERBI_GUIDE.md). The editable starter report uses the PBIP format. It ships with CSVs and requires a local refresh. Its structure and field references have been checked. Desktop rendering and refresh still need verification.
-
-### Supporting analysis
-
-Python generates the data and compares weekly seasonal naive, exponential smoothing and LightGBM over four successive 28-day test windows. LightGBM achieved the lowest weighted absolute percentage error (27.36%, compared with 34.69% and 31.25%). Forecast errors inform safety stock. Expected demand during delivery plus that buffer sets the reorder point. Economic order quantity balances ordering and holding costs.
-
-- [Forecasting](src/forecast.py) · [Inventory simulation](src/inventory.py) · [SQL analysis](sql/analysis_queries.sql)
-- SQLite is the default database. MySQL is optional through the DATABASE_URL environment variable.
-- The [Streamlit app](app/streamlit_app.py) is an optional way to explore the results.
-
-Run the report checks from the repository root with Python 3. No additional packages are needed.
-
-    python tests/test_report.py
-
-To regenerate the synthetic data and results, use a separate working copy. The pipeline writes new exports and database tables.
+From the project directory run
 
     python -m pip install -r requirements.txt
-    python src/run_pipeline.py
-    python -m pip install pytest
-    python -m pytest tests
     python -m streamlit run app/streamlit_app.py
+
+1. Download the three [blank CSV templates](templates) and fill them in. Export spreadsheets as UTF-8 CSV with the exact headers.
+2. Upload one file in each slot. Choose **Prepare Power BI data**. Quick mode uses the average of four prior matching weekdays. Clear the checkbox to compare that baseline with ETS and LightGBM when training data allows.
+3. Download the results ZIP and extract it into a dedicated folder for this dataset.
+4. Open [Retail.pbip](powerbi/Retail.pbip) in Power BI Desktop. [Set DataFolder and refresh](powerbi/POWERBI_GUIDE.md) to populate the four report pages.
+
+To switch datasets, replace all three inputs, run again and extract into a new folder. Changing a file clears the current app results. Power BI keeps its last imported data until you change DataFolder and refresh successfully. Keep input files, exports and local caches out of public repositories.
+
+## Input rules
+
+| File | Required data |
+|---|---|
+| [products.csv](templates/products.csv) | One row per product. Include name, category, unit cost, selling price, supplier lead time in whole days, fixed cost per order and annual holding rate as a decimal (0.20 means 20%). |
+| [sales_daily.csv](templates/sales_daily.csv) | One row per product per day for the same 161 or more consecutive days. Use YYYY-MM-DD, whole units sold, daily unit price, promotion and holiday flags (0 or 1). Include zero-sales days. |
+| [inventory_snapshot.csv](templates/inventory_snapshot.csv) | One row per product with current stock and outstanding orders in whole units. |
+
+Use the same numeric product IDs across all files, one currency and consistent units. Unit cost, ordering cost, lead time and holding rate must be positive. The simulation assumes a nonnegative margin. Aggregate transaction logs to daily product totals before importing. The app checks IDs and dates but cannot detect two unrelated stores using identical IDs.
+
+## Report questions
+
+- **Executive overview** — Which categories generate revenue and how much stock is tied up?
+- **Demand analysis** — How well did the model predict past sales? What demand is expected over the next 28 days?
+- **Inventory actions** — Which products have reached their reorder point at the 95% service target?
+- **Cost and service** — How do five stocking policies compare over 84 historical days?
+
+The forecast uses four 28-day evaluation windows. Future promotion and holiday flags default to zero. The simulation assumes fixed lead times and lost sales. Its results are estimates, not realized savings.
+
+## Command line
+
+Place the named files in inputs and run
+
+    python src/run_pipeline.py inputs --weekly-only --output powerbi/data
+    python -m pytest tests
+
+Remove --weekly-only to compare forecasting models. Use a separate output directory for each dataset. The optional --database flag replaces matching database tables in SQLite or the configured DATABASE_URL. The upload screen keeps results in session memory and does not write database tables.

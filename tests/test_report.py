@@ -7,12 +7,46 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1] / "powerbi"
 
 
+import sys
+from io import StringIO
+import pandas as pd
+
+sys.path.insert(0, str(ROOT.parent / "src"))
+from run_pipeline import analyze
+
+
+def dataset(pid):
+    sales = pd.DataFrame(dict(date=pd.date_range("2022-01-01", periods=170),
+                              product_id=pid, units_sold=[i % 7 + pid for i in range(170)],
+                              price=4, promo_flag=0, holiday_flag=0))
+    return dict(products=StringIO((ROOT.parent / "templates/products.csv").read_text() +
+                                  f"{pid},Product {pid},Food,2,4,3,10,0.2\n"),
+                inventory_snapshot=StringIO(f"product_id,on_hand,on_order\n{pid},5,0\n"),
+                sales_daily=StringIO(sales.to_csv(index=False)))
+
+
 def rows(name):
-    with (ROOT / "data" / (name + ".csv")).open(encoding="utf-8-sig", newline="") as f:
-        return list(csv.DictReader(f))
+    return list(csv.DictReader(StringIO(ReportTests.tables[name].to_csv(index=False))))
 
 
 class ReportTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tables = analyze(dataset(2), weekly_only=True)
+
+    def test_switch(self):
+        other = analyze(dataset(9), weekly_only=True)
+        for table in other.values():
+            if "product_id" in table:
+                self.assertEqual(set(table.product_id), {9})
+        self.assertEqual(len(other["forecasts"]), 28)
+
+    def test_mismatch(self):
+        files = dataset(2)
+        files["inventory_snapshot"] = dataset(3)["inventory_snapshot"]
+        with self.assertRaisesRegex(ValueError, "IDs"):
+            analyze(files, weekly_only=True)
+
     def test_bindings_and_keys(self):
         model = json.loads((ROOT / "Retail.SemanticModel/model.bim").read_text())["model"]
         keys = {r["product_id"] for r in rows("products")}

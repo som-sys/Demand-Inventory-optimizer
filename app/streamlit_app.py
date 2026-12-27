@@ -1,4 +1,4 @@
-"""Interactive demo:  streamlit run app/streamlit_app.py   (run the pipeline first)"""
+"""Interactive demo:  streamlit run app/streamlit_app.py"""
 import sys
 from pathlib import Path
 import pandas as pd
@@ -10,30 +10,53 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 import inventory as I
 
-OUT = ROOT / "outputs"
-st.set_page_config(page_title="Demand & Inventory Optimizer", layout="wide")
+from inputs import NAMES, TEMPLATES
+from run_pipeline import analyze
+from io import BytesIO
+from zipfile import ZipFile, ZIP_DEFLATED
+
+st.set_page_config(page_title="Inventory planning", layout="wide")
+st.title("Demand & inventory planning")
+st.caption("Upload one matching set of CSVs. Use 161 or more daily sales records per product, including zero-sales days.")
 
 
-@st.cache_data
-def load():
-    r = lambda n, **k: pd.read_csv(OUT / f"{n}.csv", **k)
-    return dict(products=r("products"), sales=r("sales_daily", parse_dates=["date"]),
-                fc=r("forecasts", parse_dates=["date"]), bt=r("backtest_predictions", parse_dates=["date"]),
-                metrics=r("model_metrics"), rec=r("inventory_recommendations"),
-                trade=r("service_level_tradeoff"), summary=r("impact_summary"))
+def clear():
+    st.session_state.pop("results", None)
 
-try:
-    D = load()
-except FileNotFoundError:
-    st.error("Outputs not found. Run `python src/run_pipeline.py` first."); st.stop()
 
-st.title("📦 Demand Forecasting & Inventory Optimizer")
+files = {}
+for col, name in zip(st.columns(3), NAMES):
+    with col:
+        st.download_button("Blank " + name, (TEMPLATES / (name + ".csv")).read_bytes(),
+                           name + ".csv", "text/csv")
+        files[name] = st.file_uploader(name, type="csv", on_change=clear)
+weekly = st.checkbox("Quick run • weekly averages only", value=True, on_change=clear)
+if st.button("Prepare Power BI data", type="primary", disabled=any(f is None for f in files.values())):
+    clear()
+    try:
+        with st.spinner("Checking inputs and forecasting demand…"):
+            st.session_state.results = analyze({k: BytesIO(v.getvalue()) for k,v in files.items()}, weekly)
+    except (ValueError, ImportError) as exc:
+        st.error(str(exc))
+if "results" not in st.session_state:
+    st.stop()
+tables = st.session_state.results
+archive = BytesIO()
+with ZipFile(archive, "w", ZIP_DEFLATED) as z:
+    for name, df in tables.items():
+        z.writestr(name + ".csv", df.to_csv(index=False))
+st.download_button("Download Power BI data", archive.getvalue(), "inventory-report.zip", "application/zip")
+st.caption("Extract into a separate folder for this dataset. Set DataFolder in Power BI to that folder and refresh.")
+D = dict(products=tables["products"], sales=tables["sales_daily"], fc=tables["forecasts"],
+         bt=tables["backtest_predictions"], metrics=tables["model_metrics"],
+         rec=tables["inventory_recommendations"], trade=tables["service_level_tradeoff"],
+         summary=tables["impact_summary"])
 s = D["summary"].iloc[0]
 c1, c2, c3, c4 = st.columns(4)
 c1.metric("Best model", s.best_model)
 c2.metric("Forecast error (WAPE)", f"{s.backtest_WAPE:.1f}%", f"{s.backtest_WAPE - s.naive_WAPE:.1f} pts vs naive", delta_color="inverse")
 c3.metric("Simulated fill rate", f"{s.optimized_fill_rate:.2f}%", f"{s.optimized_fill_rate - s.baseline_fill_rate:+.2f} pts vs baseline")
-c4.metric("Simulated total cost", f"₹{s.optimized_total_cost:,.0f}", f"{s.cost_change_pct:+.1f}% vs baseline", delta_color="inverse")
+c4.metric("Simulated total cost", f"{s.optimized_total_cost:,.0f}", f"{s.cost_change_pct:+.1f}% vs baseline", delta_color="inverse")
 
 tab1, tab2, tab3 = st.tabs(["Forecast explorer", "Reorder recommendations", "Service-level trade-off"])
 
@@ -62,15 +85,15 @@ with tab2:
     k1, k2, k3 = st.columns(3)
     k1.metric("Reorder now", int((rec.status == "Reorder now").sum()))
     k2.metric("Overstock", int((rec.status == "Overstock").sum()))
-    k3.metric("Capital tied in excess stock", f"₹{rec.excess_value.sum():,.0f}")
+    k3.metric("Capital tied in excess stock", f"{rec.excess_value.sum():,.0f}")
     st.dataframe(rec.sort_values("stockout_prob_lead_time", ascending=False), width="stretch", hide_index=True)
 
 with tab3:
     t = D["trade"].copy()
     t["label"] = t.policy.str.replace("optimized_", "Forecast-driven @ ", regex=False)
     fig2 = px.bar(t, x="label", y=["holding_cost", "ordering_cost", "stockout_cost"], barmode="stack",
-                  labels={"value": "Cost (₹)", "label": ""})
+                  labels={"value": "Cost", "label": ""})
     st.plotly_chart(fig2, width="stretch")
     st.dataframe(t.drop(columns="label"), width="stretch", hide_index=True)
     st.caption("Simulated over the last 84 days using actual out-of-sample demand; lost-sales assumption; "
-               "stockout cost = lost units × unit margin.")
+               "stockout cost = lost units x unit margin.")

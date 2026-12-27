@@ -1,23 +1,18 @@
-"""One command runs everything:  python src/run_pipeline.py"""
-import sys, time
-import pandas as pd
-import numpy as np
+"""Validate a dataset and prepare Power BI tables."""
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).parent))
-from config import *
-import generate_data, forecast as F, inventory as I, db
+import argparse
+import pandas as pd
+import forecast as F
+import inventory as I
+from inputs import NAMES, read_inputs
+from config import PBI_DIR, DEFAULT_SERVICE_LEVEL, SIM_FOLDS
 
 
-def main():
-    t0 = time.time()
-    if not (DATA_DIR / "sales_daily.csv").exists():
-        print("[0] generating synthetic data"); generate_data.main()
-    sales = pd.read_csv(DATA_DIR / "sales_daily.csv", parse_dates=["date"])
-    products = pd.read_csv(DATA_DIR / "products.csv")
-    print(f"[1] data: {len(sales):,} rows, {products.shape[0]} products, {sales.date.min().date()} -> {sales.date.max().date()}")
-
+def analyze(files, weekly_only=False):
+    products, sales, snap = read_inputs(files)
     print("[2] features + rolling-origin backtest")
     df = F.make_features(sales, products)
+    df.attrs["weekly_only"] = weekly_only
     bt = F.run_backtest(df, products)
     overall, per_prod = F.summarize(bt)
     print(overall.round(2).to_string(index=False))
@@ -33,7 +28,7 @@ def main():
     fc = F.final_forecast(df, products, best, sigma)
 
     print("[4] inventory recommendations")
-    snap = I.make_snapshot(sales, products, DATA_DIR / "inventory_snapshot.csv")
+
     rec = I.build_recommendations(fc, sigma, products, snap)
 
     print("[5] policy simulation (baseline vs forecast-driven)")
@@ -52,6 +47,7 @@ def main():
         "baseline_stockout_days": base.stockout_days, "optimized_stockout_days": opt.stockout_days,
     }])
 
+    bt["selected_model"] = (bt.model == best).astype(int)
     history = sales.merge(products[["product_id", "product_name", "category"]], on="product_id")
     out = {
         "products": products, "sales_daily": sales, "forecasts": fc,
@@ -59,16 +55,30 @@ def main():
         "model_metrics_by_product": per_prod, "inventory_recommendations": rec,
         "simulation_results": sim, "service_level_tradeoff": trade, "impact_summary": summary,
     }
-    for name, d in out.items():
-        d.to_csv(OUT_DIR / f"{name}.csv", index=False)
-        if name != "sales_daily":
-            d.to_csv(PBI_DIR / f"{name}.csv", index=False)
-    history.to_csv(PBI_DIR / "sales_daily.csv", index=False)
+    out["sales_daily"] = history
+    return out
 
-    print("[6] database")
-    db.load_tables(out)
-    print("\nIMPACT SUMMARY"); print(summary.T.to_string(header=False))
-    print(f"\nDone in {time.time()-t0:.0f}s")
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("folder", type=Path)
+    parser.add_argument("--weekly-only", action="store_true")
+    parser.add_argument("--output", type=Path, default=PBI_DIR)
+    parser.add_argument("--database", action="store_true")
+    args = parser.parse_args()
+    if args.folder.resolve() == args.output.resolve():
+        parser.error("Choose separate input and output folders.")
+    try:
+        out = analyze({n: args.folder / (n + ".csv") for n in NAMES}, args.weekly_only)
+    except (ValueError, OSError) as exc:
+        parser.error(str(exc))
+    args.output.mkdir(parents=True, exist_ok=True)
+    for name, table in out.items():
+        table.to_csv(args.output / (name + ".csv"), index=False)
+    if args.database:
+        import db
+        db.load_tables(out)
+    print("Refresh Power BI from", args.output)
 
 
 if __name__ == "__main__":

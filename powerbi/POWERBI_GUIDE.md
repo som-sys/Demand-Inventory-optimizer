@@ -1,12 +1,12 @@
 # Open the retail report
 
-The report, data model and source CSV files are included. Python and a database connection are optional.
+First [prepare your own data](../README.md) and extract the results ZIP. The report starts without imported rows.
 
 1. Download and extract the entire repository to a short local path, for example C:\Retail. Keep the report and semantic model folders together.
 2. Open **powerbi/Retail.pbip** in Power BI Desktop. If your version shows a Power BI Project preview setting, enable it and restart Desktop.
-3. Choose **Home → Transform data → Edit parameters**. Set **DataFolder** to the full path to the extracted powerbi\data directory, without a trailing backslash. The default is C:\Retail\powerbi\data.
+3. Choose **Home → Transform data → Edit parameters**. Set **DataFolder** to the full path to your extracted results directory, without a trailing backslash. The default is C:\Retail\powerbi\data.
 4. Apply the change and select **Refresh**. If prompted for file access, check that the path points to your local CSV folder. Blank visuals before the first refresh are expected.
-5. Verify that the overview shows seven products to reorder. On Inventory actions, filter to Sugar 5kg and check the suggested quantity of 165. Clear the filter before comparing the full portfolio.
+5. Check the reorder count against inventory_recommendations.csv. Filter Inventory actions to a product you recognize and verify its stock quantity. Clear the filter before comparing the full portfolio.
 
 The project contains editable definitions. Desktop rendering and query execution still need a local check. If you open the project from a long Downloads path and see a path error, move the whole repository to a shorter folder.
 
@@ -28,7 +28,7 @@ The other CSV files are summaries for cross-checking. Loading them into the same
 ## Reading the measures
 
 - **Revenue** sums daily units times daily selling price. **Stock value** uses units on hand times unit cost. These cover different time periods.
-- **Forecast error** divides the sum of absolute errors by total actual demand for a single model. Format as a percentage. The historical comparison lines use LightGBM. Future dates are relative to the end of the saved sales history.
+- **Forecast error** divides the sum of absolute errors by total actual demand for a single model. Format as a percentage. The historical comparison lines use the selected model for this dataset. Future dates are relative to the end of the saved sales history.
 - **Savings at 95%** compares the fixed 95% policy with baseline under the same product filters. The inventory purchase list also uses a fixed 95% target.
 - **Mean fill rate** averages the percentage of demand fulfilled for each product. A target is the planned probability of avoiding a shortage during replenishment. It differs from the fraction of units actually supplied.
 - **Shortage days** counts product-days. Two products with shortages on one date count twice.

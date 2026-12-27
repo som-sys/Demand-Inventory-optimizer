@@ -21,22 +21,6 @@ def eoq(annual_demand, order_cost, unit_cost, holding_rate):   # sqrt(2DS/H)
 
 
 # ----------------------------------------------------------- stock snapshot
-def make_snapshot(sales, products, path):
-    """Simulated 'current stock' so the dashboard has something to flag.
-    Replace data/inventory_snapshot.csv with real on-hand numbers when you have them."""
-    if path.exists():
-        return pd.read_csv(path)
-    rng = np.random.default_rng(SEED + 1)
-    recent = sales.sort_values("date").groupby("product_id").tail(28).groupby("product_id").units_sold.mean()
-    snap = pd.DataFrame({"product_id": recent.index})
-    cover = rng.choice([3, 8, 15, 25, 40, 70], size=len(snap))
-    snap["on_hand"] = np.round(recent.values * cover).astype(int)
-    snap["on_order"] = np.where(rng.random(len(snap)) < 0.3, np.round(recent.values * 14).astype(int), 0)
-    snap.to_csv(path, index=False)
-    return snap
-
-
-# ----------------------------------------------------------- recommendations
 def build_recommendations(forecast, sigma, products, snapshot, service_level=DEFAULT_SERVICE_LEVEL):
     z = norm.ppf(service_level)
     d = forecast.groupby("product_id").forecast.mean().rename("avg_daily_forecast")

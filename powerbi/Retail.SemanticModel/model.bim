@@ -263,6 +263,13 @@
             "sourceColumn": "fold",
             "dataType": "int64",
             "summarizeBy": "none"
+          },
+          {
+            "name": "selected_model",
+            "sourceColumn": "selected_model",
+            "dataType": "int64",
+            "isHidden": true,
+            "summarizeBy": "none"
           }
         ],
         "partitions": [
@@ -290,12 +297,12 @@
           },
           {
             "name": "Actual units",
-            "expression": "CALCULATE(SUM(backtest_predictions[actual]), backtest_predictions[model] = \"lightgbm\")",
+            "expression": "CALCULATE(SUM(backtest_predictions[actual]), backtest_predictions[selected_model] = 1)",
             "formatString": "#,0"
           },
           {
             "name": "Predicted units",
-            "expression": "CALCULATE(SUM(backtest_predictions[forecast]), backtest_predictions[model] = \"lightgbm\")",
+            "expression": "CALCULATE(SUM(backtest_predictions[forecast]), backtest_predictions[selected_model] = 1)",
             "formatString": "#,0"
           }
         ]
