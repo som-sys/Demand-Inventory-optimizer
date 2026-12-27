@@ -70,20 +70,33 @@ def fit_predict_lgbm(df, train_end, test_mask):
     model = lgb.LGBMRegressor(
         objective="poisson", n_estimators=400, learning_rate=0.05, num_leaves=31,
         subsample=0.8, subsample_freq=1, colsample_bytree=0.8, min_child_samples=20,
-        random_state=SEED, verbose=-1)
+        random_state=SEED, verbose=-1, n_jobs=2)
     model.fit(tr[FEATURES], tr["units_sold"], categorical_feature=["product_id", "category_code"])
     return np.clip(model.predict(df.loc[test_mask, FEATURES]), 0, None), model
 
 
 def ets_forecast(series: pd.Series, steps: int) -> np.ndarray:
-    from statsmodels.tsa.holtwinters import ExponentialSmoothing
     y = series.astype(float).values[-365:]
     try:
+        from statsmodels.tsa.holtwinters import ExponentialSmoothing
         fit = ExponentialSmoothing(y, trend="add", damped_trend=True, seasonal="add",
                                    seasonal_periods=7, initialization_method="estimated").fit()
-        return np.clip(fit.forecast(steps), 0, None)
-    except Exception:
-        return np.repeat(y[-28:].mean(), steps)
+        prediction = fit.forecast(steps)
+        if np.isfinite(prediction).all():
+            return np.clip(prediction, 0, None)
+    except (ImportError, OSError, ValueError, ArithmeticError, np.linalg.LinAlgError):
+        pass
+    # Fixed-coefficient additive Holt-Winters when the optimized fit is unavailable.
+    level, trend = y[:7].mean(), 0.0
+    season = y[:7] - level
+    for i in range(7, len(y)):
+        j = i % 7
+        prior = level
+        level = .3 * (y[i] - season[j]) + .7 * (prior + .9 * trend)
+        trend = .1 * (level - prior) + .9 * .9 * trend
+        season[j] = .2 * (y[i] - level) + .8 * season[j]
+    h = np.arange(steps)
+    return np.maximum(0, level + trend * np.cumsum(.9 ** (h + 1)) + season[(len(y) + h) % 7])
 
 
 def predict_all(df, origin, test_dates, products_ids):
@@ -102,7 +115,10 @@ def predict_all(df, origin, test_dates, products_ids):
     out.append(pd.concat(parts).assign(model="ets"))
     if df.loc[df.date.le(origin) & df.lag_28.notna(), "units_sold"].sum() == 0:
         return pd.concat(out, ignore_index=True)
-    lg, _ = fit_predict_lgbm(df, origin, mask)
+    try:
+        lg, _ = fit_predict_lgbm(df, origin, mask)
+    except (ImportError, OSError):
+        return pd.concat(out, ignore_index=True)
     out.append(base.assign(model="lightgbm", forecast=lg))
     return pd.concat(out, ignore_index=True)
 
@@ -129,10 +145,14 @@ def summarize(bt):
     return overall, per_prod
 
 
-def final_forecast(df, products, best_model, sigma, horizon=HORIZON):
+def future_models(df, products, horizon=HORIZON):
     last_actual = df.loc[df.units_sold.notna(), "date"].max()
     fut_dates = pd.date_range(last_actual + pd.Timedelta(days=1), periods=horizon)
-    p = predict_all(df, last_actual, fut_dates, products.product_id.tolist())
+    return predict_all(df, last_actual, fut_dates, products.product_id.tolist())
+
+
+def final_forecast(df, products, best_model, sigma, horizon=HORIZON, predictions=None):
+    p = future_models(df, products, horizon) if predictions is None else predictions
     p = p[p.model == best_model].drop(columns="model").merge(sigma, on="product_id", how="left")
     p["forecast_lower"] = np.clip(p.forecast - 1.28 * p.sigma_daily, 0, None)   # ~80% band
     p["forecast_upper"] = p.forecast + 1.28 * p.sigma_daily

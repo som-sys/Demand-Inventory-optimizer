@@ -6,7 +6,9 @@ On the [sample data](example), the 95% policy cut simulated costs by 17.7% witho
 
 [Open the upload tool](https://demand-inventory-optimizer-tzxe4cudinbdcwgwj57dcw.streamlit.app/) · [View the comparison](results.png)
 
-Upload the three CSVs in the example folder together to see an automatic Streamlit preview. No download is required. For deeper analysis use the [Power BI report](powerbi/Retail.pbip). The [setup guide](powerbi/POWERBI_GUIDE.md) explains how to refresh it.
+Upload the three example CSVs together or drop in your own CSV, Excel or ZIP files. The dashboard opens automatically with daily forecasts, model comparisons, reorder suggestions and cost simulations. Filter by product or category and adjust the inventory service target without leaving the page.
+
+The example above used weekly averages only. The dashboard compares available models and selects the lowest backtest error, so results can differ. Excel, CSV and the [Power BI report](powerbi/Retail.pbip) are optional. [Desktop setup](powerbi/POWERBI_GUIDE.md).
 
 ## Run locally
 

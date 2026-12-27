@@ -26,7 +26,7 @@ Upload the three CSVs directly inside example, or reproduce the results locally.
 
 Ordering early ties up cash. Waiting too long can mean losing sales. I built this project to compare those costs using daily sales, product details and a snapshot of current stock.
 
-The Streamlit app prepares files for Power BI using a weekly forecast. The [command-line workflow](#command-line) also lets you compare forecasting models. Both start with your own data.
+The dashboard compares four-week weekday averages, Holt-Winters and LightGBM when available. The lowest overall WAPE across four backtests determines the purchasing forecast. All eligible models appear in the daily table. The service slider changes inventory recommendations while simulations compare four fixed targets and a baseline. Downloads are optional.
 
 ## Start locally
 
@@ -38,7 +38,7 @@ From the project directory run
 1. Drop one or more CSV, XLS, XLSX or ZIP files into the same uploader. Mix formats or use a single workbook with several sheets. Start with the [combined CSV](templates/combined.csv) or [separate templates](templates) if needed.
 2. Recognized uploads open the dashboard automatically. If a table cannot be recognized, match its columns or ignore that table.
 3. Optional for Power BI Desktop only: download the results ZIP and extract it into a dedicated folder for this dataset.
-4. For the full report, open [Retail.pbip](powerbi/Retail.pbip) in Power BI Desktop. [Set DataFolder and refresh](powerbi/POWERBI_GUIDE.md) to populate the four report pages.
+4. For the optional Desktop version, open [Retail.pbip](powerbi/Retail.pbip) in Power BI Desktop. [Set DataFolder and refresh](powerbi/POWERBI_GUIDE.md) to populate the four report pages.
 
 To switch datasets, clear the upload and add the new files, run again and extract into a new folder. Changing a file clears the current app results. Power BI keeps its last imported data until you change DataFolder and refresh successfully. Keep input files, exports and local caches out of public repositories.
 

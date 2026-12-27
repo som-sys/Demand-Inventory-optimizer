@@ -78,8 +78,8 @@ def test_mixed_ui():
     uploader.upload("sales.csv", s.getvalue().replace("units_sold", "Volume").encode())
     uploader.upload("archive.zip", buf.getvalue()).run(timeout=20)
     next(x for x in app.selectbox if x.label == "Volume").select("units_sold").run(timeout=20)
-    assert not app.exception and not app.error and len(app.metric) == 3
-    assert len(app.tabs) == 3
+    assert not app.exception and not app.error and len(app.metric) == 9
+    assert not app.tabs and len(app.dataframe) >= 4
     with ZipFile(BytesIO(app.session_state["export"])) as z:
         assert len(pd.read_csv(z.open("forecasts.csv"))) == 28
     app.get("file_uploader")[0].clear().run(timeout=20)
@@ -94,7 +94,11 @@ def test_zip_goes_directly_to_dashboard():
     content = archive([part.getvalue() for part in dataset(5).values()])
     app.get("file_uploader")[0].upload("retail-upload.zip", content).run(timeout=30)
     for _ in range(2):
-        assert not app.exception and len(app.metric) == 3
+        assert not app.exception and len(app.metric) == 9
+        assert len(app.dataframe[0].value) == 28
+        outputs = app.session_state["results"]
+        assert set(outputs["forecasts_by_model"].model) == set(outputs["model_metrics"].model)
+        assert len(outputs["forecasts_by_model"]) == 28 * len(outputs["model_metrics"])
         assert not app.checkbox and not app.selectbox and not app.info
         assert all("folder/" not in item.label for item in app.expander)
         app.run(timeout=20)

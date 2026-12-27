@@ -14,6 +14,9 @@ def analyze(files, weekly_only=False):
     df = F.make_features(sales, products)
     df.attrs["weekly_only"] = weekly_only
     bt = F.run_backtest(df, products)
+    future = F.future_models(df, products)
+    future = future[future.model.isin(bt.model.unique())].copy()
+    bt = bt[bt.model.isin(future.model.unique())].copy()
     overall, per_prod = F.summarize(bt)
     print(overall.round(2).to_string(index=False))
     best = overall.iloc[0].model
@@ -25,7 +28,7 @@ def analyze(files, weekly_only=False):
              .rename("sigma_daily").reset_index())
 
     print("[3] final 28-day forecast")
-    fc = F.final_forecast(df, products, best, sigma)
+    fc = F.final_forecast(df, products, best, sigma, predictions=future)
 
     print("[4] inventory recommendations")
 
@@ -55,6 +58,7 @@ def analyze(files, weekly_only=False):
         "model_metrics_by_product": per_prod, "inventory_recommendations": rec,
         "simulation_results": sim, "service_level_tradeoff": trade, "impact_summary": summary,
     }
+    out["forecasts_by_model"] = future.round(2)
     out["sales_daily"] = history
     return out
 
