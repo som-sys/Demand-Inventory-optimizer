@@ -1,5 +1,32 @@
 # When should a retailer reorder?
 
+[Open the upload tool](https://demand-inventory-optimizer-tzxe4cudinbdcwgwj57dcw.streamlit.app/) · [Sample files](example) · [Measured results](example/results)
+
+![Simulated cost and inventory](results.png)
+
+### Would I order more stock?
+
+On these 1,120 synthetic records, I'd try the 95% policy first. It reduced simulated cost by **17.7%** while maintaining full demand coverage. The 90% setting had one stockout day. These figures describe a simulation on four products with fixed lead times.
+
+| Policy | Total cost | Average units | Stockout days |
+|---|---:|---:|---:|
+| Baseline | 8,469.14 | 998.95 | 0 |
+| 95% target | 6,966.58 | 918.47 | 0 |
+
+Across four 28-day windows, copying sales from 28 days earlier gave 12.42% weighted absolute percentage error. Averaging four matching weekdays gave 10.07%. Only the last three windows inform the policy comparison. This run uses the weekly model only.
+
+Upload the three CSVs directly inside example, or reproduce the results locally.
+
+    python sample.py
+    python src/run_pipeline.py example --weekly-only --output outputs
+    python compare.py
+
+
+```mermaid
+flowchart LR
+  A[Sales and stock] --> B[Validate keys and dates] --> C[Backtest forecasts] --> D[Simulate orders] --> E[Power BI]
+```
+
 Ordering early ties up cash. Waiting too long can mean losing sales. I built this project to compare those costs using daily sales, product details and a snapshot of current stock.
 
 The Streamlit app prepares files for Power BI using a weekly forecast. The [command-line workflow](#command-line) also lets you compare forecasting models. Both start with your own data.

@@ -1,0 +1,5 @@
+product_id,product_name,category,unit_cost,unit_price,lead_time_days,order_cost,holding_rate
+1,Tea,Drinks,54.0,90,4,180,0.22
+2,Coffee,Drinks,66.0,110,5,180,0.22
+3,Cocoa,Drinks,78.0,130,6,180,0.22
+4,Chai,Drinks,90.0,150,7,180,0.22
