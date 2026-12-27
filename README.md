@@ -6,7 +6,7 @@ On the [sample data](example), the 95% policy cut simulated costs by 17.7% witho
 
 [Open the upload tool](https://demand-inventory-optimizer-tzxe4cudinbdcwgwj57dcw.streamlit.app/) · [View the comparison](results.png)
 
-Upload the three CSVs in the example folder, prepare the files and open the [Power BI report](powerbi/Retail.pbip). The [setup guide](powerbi/POWERBI_GUIDE.md) explains how to refresh it.
+Upload the three CSVs in the example folder together to see an automatic Streamlit preview. No download is required. For deeper analysis use the [Power BI report](powerbi/Retail.pbip). The [setup guide](powerbi/POWERBI_GUIDE.md) explains how to refresh it.
 
 ## Run locally
 

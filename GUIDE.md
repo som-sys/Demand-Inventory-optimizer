@@ -36,9 +36,9 @@ From the project directory run
     python -m streamlit run app/streamlit_app.py
 
 1. Drop one or more CSV, XLS, XLSX or ZIP files into the same uploader. Mix formats or use a single workbook with several sheets. Start with the [combined CSV](templates/combined.csv) or [separate templates](templates) if needed.
-2. Review the detected columns. Use the dropdowns to correct matches, ignore extra columns or skip unrelated sheets. Choose **Prepare Power BI files**.
-3. Download the results ZIP and extract it into a dedicated folder for this dataset.
-4. Open [Retail.pbip](powerbi/Retail.pbip) in Power BI Desktop. [Set DataFolder and refresh](powerbi/POWERBI_GUIDE.md) to populate the four report pages.
+2. Review the detected columns. Use the dropdowns to correct matches, ignore extra columns or skip unrelated sheets. The Streamlit preview appears automatically once the dataset is valid.
+3. Optional for Power BI Desktop only: download the results ZIP and extract it into a dedicated folder for this dataset.
+4. For the full report, open [Retail.pbip](powerbi/Retail.pbip) in Power BI Desktop. [Set DataFolder and refresh](powerbi/POWERBI_GUIDE.md) to populate the four report pages.
 
 To switch datasets, clear the upload and add the new files, run again and extract into a new folder. Changing a file clears the current app results. Power BI keeps its last imported data until you change DataFolder and refresh successfully. Keep input files, exports and local caches out of public repositories.
 

@@ -78,9 +78,9 @@ def test_mixed_ui():
     uploader.upload("sales.csv", s.getvalue().replace("units_sold", "Volume").encode())
     uploader.upload("archive.zip", buf.getvalue()).run(timeout=20)
     next(x for x in app.selectbox if x.label == "Volume").select("units_sold").run(timeout=20)
-    app.button[0].click().run(timeout=30)
-    assert not app.exception and not app.error and app.success
+    assert not app.exception and not app.error and len(app.metric) == 3
+    assert len(app.tabs) == 3
     with ZipFile(BytesIO(app.session_state["export"])) as z:
         assert len(pd.read_csv(z.open("forecasts.csv"))) == 28
     app.get("file_uploader")[0].clear().run(timeout=20)
-    assert "export" not in app.session_state
+    assert "export" not in app.session_state and not app.metric

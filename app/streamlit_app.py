@@ -15,6 +15,7 @@ from uploads import FIELDS, assemble, guess, read_tables
 
 def clear():
     st.session_state.pop("export", None)
+    st.session_state.pop("results", None)
 
 
 def reset():
@@ -72,15 +73,15 @@ st.html("""
 @media(max-width:540px){.flow{font-size:12px;gap:4px}.flow b{gap:4px}.flow i{width:21px;height:21px}}
 </style>
 <header class="intro"><div class="tag">INVENTORY PLANNING &nbsp; / &nbsp; POWER BI</div>
-<h1>Prepare your inventory data</h1>
-<div class="detail">Bring sales, product and stock files together in one download for your Power BI report.</div></header>
+<h1>Inventory planning</h1>
+<div class="detail">Upload sales, products and stock to preview your results here. Explore the full report in Power BI Desktop.</div></header>
 """)
 steps = st.empty()
 
 
 def show_step(current):
     items = []
-    for index, label in enumerate(("Upload", "Review", "Download"), 1):
+    for index, label in enumerate(("Upload", "Review", "Results"), 1):
         state = "active" if index == current else "done" if index < current else ""
         number = "✓" if index < current else index
         items.append(f'<b class="{state}"><i>{number}</i>{label}</b>')
@@ -102,6 +103,7 @@ with st.container(border=True):
         st.download_button("Download blank CSV", (TEMPLATES / "combined.csv").read_bytes(),
                            "combined.csv", "text/csv", icon=":material/download:")
 
+preview = st.container()
 mapped = []
 if files:
     try:
@@ -114,8 +116,7 @@ if files:
         st.error(str(exc))
         st.stop()
 
-if files and "export" not in st.session_state and st.button("Prepare Power BI files", type="primary", disabled=not mapped, width="stretch", icon=":material/arrow_forward:"):
-    clear()
+if mapped and "results" not in st.session_state:
     try:
         with st.spinner("Checking inputs and preparing forecasts…"):
             results = analyze(assemble(mapped), weekly_only=True)
@@ -124,14 +125,68 @@ if files and "export" not in st.session_state and st.button("Prepare Power BI fi
                 for name, table in results.items():
                     z.writestr(name + ".csv", table.to_csv(index=False).encode())
             st.session_state.export = archive.getvalue()
+            st.session_state.results = results
     except (ValueError, ImportError) as exc:
-        st.error(str(exc))
+        st.warning(str(exc))
+elif files and not mapped:
+    st.info("Include at least one table to see results.")
 
-if "export" in st.session_state:
+
+def report_preview(data):
+    st.subheader("Inventory overview", anchor=False)
+    st.caption("Interactive preview · Uses the same results as the Power BI Desktop report.")
+    sales = data["sales_daily"]
+    stock = data["inventory_recommendations"]
+    forecast = data["forecasts"]
+    products = data["products"].set_index("product_id")
+    selected = st.multiselect("Filter products", products.index.tolist(),
+                              format_func=lambda pid: f"{products.loc[pid, 'product_name']} · {pid}",
+                              placeholder="All products", key=f"filter_{st.session_state.get('batch', 0)}")
+    ids = selected or products.index.tolist()
+    sales = sales[sales.product_id.isin(ids)]
+    stock = stock[stock.product_id.isin(ids)]
+    forecast = forecast[forecast.product_id.isin(ids)]
+    simulation = data["simulation_results"]
+    simulation = simulation[simulation.product_id.isin(ids)]
+    costs = simulation.groupby("policy").total_cost.sum()
+    base = costs["baseline"]
+    savings = (base - costs["optimized_0.950"]) / base if base else None
+    a, b, c = st.columns(3)
+    a.metric("Units expected · 28 days", f"{forecast.forecast.sum():,.0f}", border=True)
+    b.metric("Products to reorder", int(stock.status.eq("Reorder now").sum()), border=True)
+    c.metric("Simulated savings · 95%", f"{savings:.1%}" if savings is not None else "N/A", border=True)
+    demand, orders, policy = st.tabs(["Demand", "Inventory actions", "Cost & service"])
+    with demand:
+        actual = sales.groupby("date").units_sold.sum().sort_index().tail(56)
+        future = forecast.groupby("date").forecast.sum().sort_index()
+        st.caption("Daily units sold over the last eight weeks and forecast for the next four.")
+        import pandas as pd
+        chart = pd.concat([actual.rename("Sold"), future.rename("Forecast")], axis=1)
+        st.line_chart(chart, color=["#159a88", "#e09332"], height=260)
+    with orders:
+        urgent = st.checkbox("Only show products to reorder")
+        rows = stock[stock.status.eq("Reorder now")] if urgent else stock
+        fields = ["product_name", "status", "on_hand", "on_order", "reorder_point", "suggested_order_qty"]
+        st.dataframe(rows.sort_values("days_of_cover")[fields].rename(columns=lambda name: name.replace("_", " ").capitalize()),
+                     hide_index=True, width="stretch")
+    with policy:
+        st.caption("84 simulated days. Savings compare the 95% service target with the baseline.")
+        comparison = simulation.groupby("policy").agg(
+            Cost=("total_cost", "sum"), Fill=("fill_rate", "mean"), Shortages=("stockout_days", "sum"))
+        comparison.index = ["Baseline" if k == "baseline" else f"{100 * float(k.split('_')[1]):g}% target" for k in comparison.index]
+        comparison.index.name = "Policy"
+        st.bar_chart(comparison["Cost"], color="#159a88", height=215)
+        st.dataframe(comparison.rename(columns={"Fill": "Mean fill rate (%)", "Shortages": "Product-days short"}).round(2),
+                     width="stretch")
+    with st.expander("Explore the full report in Power BI Desktop"):
+        st.write("Download the data only if you want to use Desktop. Extract the ZIP, open Retail.pbip, set DataFolder to the extracted folder and refresh.")
+        st.download_button("Download Power BI data", st.session_state.export,
+                           "inventory-report.zip", "application/zip", type="primary")
+        st.link_button("Power BI setup guide", "https://github.com/som-sys/Demand-Inventory-optimizer/blob/main/powerbi/POWERBI_GUIDE.md")
+
+
+if "results" in st.session_state:
     show_step(3)
-    st.success("Your Power BI files are ready.")
-    st.download_button("Download Power BI data", st.session_state.export,
-                       "inventory-report.zip", "application/zip", type="primary", width="stretch", icon=":material/download:")
-    st.write("Extract the ZIP into a new folder. In Power BI Desktop, open Retail.pbip, set DataFolder to that folder and select Refresh.")
-    st.link_button("Power BI setup guide", "https://github.com/som-sys/Demand-Inventory-optimizer/blob/main/powerbi/POWERBI_GUIDE.md")
+    with preview:
+        report_preview(st.session_state.results)
 st.caption("Only upload files you have permission to share. Forecasts use four recent matching weekdays.")
