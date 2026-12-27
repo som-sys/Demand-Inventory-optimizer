@@ -1,4 +1,4 @@
-"""Convert combined or archived CSV data to the three validated input streams."""
+"""Convert CSV, Excel and ZIP uploads to the three validated input streams."""
 from io import BytesIO
 from pathlib import PurePosixPath
 import re
@@ -16,29 +16,84 @@ ALIASES = {"sku": "product_id", "sku_id": "product_id", "quantity_sold": "units_
            "lead_time": "lead_time_days", "ordering_cost": "order_cost"}
 
 
-def csv_members(filename, data):
-    if len(data) > LIMIT:
-        raise ValueError("Keep the upload under 50 MiB.")
-    if filename.lower().endswith(".csv"):
-        return [(filename, data)]
+TYPES = (".csv", ".xls", ".xlsx")
+
+
+def members(filename, data):
+    if filename.lower().endswith(TYPES):
+        yield filename, data
+        return
+    if not filename.lower().endswith(".zip"):
+        raise ValueError("Choose CSV, XLS, XLSX or ZIP files.")
     try:
         with ZipFile(BytesIO(data)) as archive:
-            entries = [e for e in archive.infolist() if e.filename.lower().endswith(".csv")
-                       and "__MACOSX" not in PurePosixPath(e.filename).parts
-                       and not PurePosixPath(e.filename).name.startswith("._")]
-            if not 1 <= len(entries) <= 30 or sum(e.file_size for e in entries) > LIMIT:
-                raise ValueError("Include 1–30 CSVs totaling at most 50 MiB uncompressed.")
-            return [(e.filename, archive.read(e)) for e in entries]
+            found = False
+            for entry in archive.infolist():
+                path = PurePosixPath(entry.filename)
+                if "__MACOSX" in path.parts or path.name.startswith(("._", "~$")):
+                    continue
+                if path.suffix.lower() in TYPES:
+                    found = True
+                    if entry.file_size > LIMIT:
+                        raise ValueError("An archived file exceeds 50 MiB.")
+                    yield f"{filename} / {path}", archive.read(entry)
+            if not found:
+                raise ValueError("No CSV or Excel files found in the ZIP.")
     except (BadZipFile, RuntimeError, EOFError, zlib.error, OSError) as exc:
-        raise ValueError("Use a valid, unencrypted ZIP containing CSV files.") from exc
+        raise ValueError("Use a valid, unencrypted ZIP containing CSV or Excel files.") from exc
+
+
+def read_tables(uploads):
+    tables = []
+    size = 0
+    if sum(len(data) for _, data in uploads) > LIMIT:
+        raise ValueError("Keep the combined upload under 50 MiB.")
+    for filename, data in uploads:
+        for label, content in members(filename, data):
+            try:
+                if label.lower().endswith(".xlsx"):
+                    with ZipFile(BytesIO(content)) as book:
+                        size += sum(e.file_size for e in book.infolist())
+                else:
+                    size += len(content)
+                if size > LIMIT:
+                    raise OverflowError
+                if label.lower().endswith(".csv"):
+                    tables.append((label, pd.read_csv(BytesIO(content), keep_default_na=False)))
+                else:
+                    engine = "xlrd" if label.lower().endswith(".xls") else "openpyxl"
+                    with pd.ExcelFile(BytesIO(content), engine=engine) as book:
+                        if len(book.sheet_names) + len(tables) > 30:
+                            raise OverflowError
+                        for sheet in book.sheet_names:
+                            frame = book.parse(sheet, keep_default_na=False)
+                            if not frame.empty:
+                                tables.append((f"{label} / {sheet}", frame))
+                if len(tables) > 30:
+                    raise OverflowError
+            except OverflowError as exc:
+                raise ValueError("Use up to 30 tables and 50 MiB of expanded data.") from exc
+            except Exception as exc:
+                raise ValueError(f"Cannot read {label}. Use UTF-8 CSV or an unencrypted Excel workbook.") from exc
+    if not tables:
+        raise ValueError("No populated tables found.")
+    return tables
+
+
+def guess(column):
+    key = re.sub(r"[ -]+", "_", str(column).strip().lower())
+    return ALIASES.get(key, key)
 
 
 def unpack(filename, data):
+    return assemble(read_tables([(filename, data)]))
+
+
+def assemble(tables):
     groups = {name: [] for name in NAMES}
-    for label, content in csv_members(filename, data):
-        frame = pd.read_csv(BytesIO(content), keep_default_na=False)
-        headers = [re.sub(r"[ -]+", "_", c.strip().lower()) for c in frame.columns]
-        frame.columns = [ALIASES.get(c, c) for c in headers]
+    for label, source in tables:
+        frame = source.copy()
+        frame.columns = [guess(c) for c in frame.columns]
         if frame.columns.duplicated().any():
             raise ValueError(f"{label}: duplicate columns after matching headers.")
         if "date" in frame:
@@ -57,7 +112,7 @@ def unpack(filename, data):
     files = {}
     for name, parts in groups.items():
         if not parts:
-            raise ValueError(f"Missing {name}. Include these columns in the combined CSV or a separate CSV inside the ZIP: " + ", ".join(FIELDS[name]))
+            raise ValueError(f"Missing {name}. Include these columns in this table or another uploaded file or sheet: " + ", ".join(FIELDS[name]))
         table = pd.concat(parts, ignore_index=True)
         if name == "inventory_snapshot" and "date" in table:
             if table.date.isna().any():

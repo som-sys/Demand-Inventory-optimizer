@@ -45,3 +45,42 @@ def test_reject():
     df.loc[0, "unit_cost"] = 10
     with pytest.raises(ValueError, match="Conflicting"):
         unpack("bad.csv", df.to_csv(index=False).encode())
+
+
+def workbook(tables):
+    buf = BytesIO()
+    with pd.ExcelWriter(buf, engine="openpyxl") as writer:
+        for name, df in tables.items():
+            df.to_excel(writer, sheet_name=name, index=False)
+    return buf.getvalue()
+
+
+def test_excel_sheets():
+    frames = {n: pd.read_csv(f) for n, f in dataset(3).items()}
+    frames["sales_daily"]["date"] = pd.to_datetime(frames["sales_daily"]["date"])
+    p, s, i = read_inputs(unpack("retail.xlsx", workbook(frames)))
+    assert len(s) == 170 and i.product_id.tolist() == [3]
+
+
+def test_mixed_ui():
+    from streamlit.testing.v1 import AppTest
+    from pathlib import Path
+    app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app/streamlit_app.py"))
+    app.run(timeout=20)
+    assert len(app.get("file_uploader")) == 1
+    uploader = app.get("file_uploader")[0]
+    inputs = dataset(6)
+    p, i, s = (inputs[n] for n in ("products", "inventory_snapshot", "sales_daily"))
+    buf = BytesIO()
+    with ZipFile(buf, "w") as z:
+        z.writestr("folder/stock.xlsx", workbook({"stock": pd.read_csv(i)}))
+    uploader.upload("items.xlsx", workbook({"items": pd.read_csv(p)}))
+    uploader.upload("sales.csv", s.getvalue().replace("units_sold", "Volume").encode())
+    uploader.upload("archive.zip", buf.getvalue()).run(timeout=20)
+    next(x for x in app.selectbox if x.label == "Volume").select("units_sold").run(timeout=20)
+    app.button[0].click().run(timeout=30)
+    assert not app.exception and not app.error and app.success
+    with ZipFile(BytesIO(app.session_state["export"])) as z:
+        assert len(pd.read_csv(z.open("forecasts.csv"))) == 28
+    app.get("file_uploader")[0].clear().run(timeout=20)
+    assert "export" not in app.session_state
