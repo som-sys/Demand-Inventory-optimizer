@@ -1,85 +1,51 @@
-# Power BI Build Guide (≈ 2–3 hours)
+# Open the retail report
 
-The pipeline already exports clean CSVs to `powerbi/data/`. A `.pbix` file can't be generated from code,
-so you build the report in Power BI Desktop by following these steps.
+The report, data model and source CSV files are included. Python and a database connection are optional.
 
-## 1. Load data
-**Get Data → Text/CSV** for each file in `powerbi/data/`:
-`products, sales_daily, forecasts, backtest_predictions, model_metrics, inventory_recommendations,
-simulation_results, service_level_tradeoff, impact_summary`.
-(Or **Get Data → MySQL database** if you loaded the data into MySQL.)
-In Power Query make sure `date` columns are **Date** type.
+1. Download and extract the entire repository to a short local path, for example C:\Retail. Keep the report and semantic model folders together.
+2. Open **powerbi/Retail.pbip** in Power BI Desktop. If your version shows a Power BI Project preview setting, enable it and restart Desktop.
+3. Choose **Home → Transform data → Edit parameters**. Set **DataFolder** to the full path to the extracted powerbi\data directory, without a trailing backslash. The default is C:\Retail\powerbi\data.
+4. Apply the change and select **Refresh**. If prompted for file access, check that the path points to your local CSV folder. Blank visuals before the first refresh are expected.
+5. Verify that the overview shows seven products to reorder. On Inventory actions, filter to Sugar 5kg and check the suggested quantity of 165. Clear the filter before comparing the full portfolio.
 
-## 2. Model
-- Create a Date table:  `Date = CALENDARAUTO()` → mark as date table.
-- Relationships (all one-to-many, single direction):
-  - `products[product_id]` → `sales_daily`, `forecasts`, `backtest_predictions`, `inventory_recommendations`, `simulation_results`
-  - `Date[Date]` → `sales_daily[date]`, `forecasts[date]`, `backtest_predictions[date]`
-- Filter `backtest_predictions[model]` with a page-level filter = best model (or add a slicer).
+The project contains editable definitions. Desktop rendering and query execution still need a local check. If you open the project from a long Downloads path and see a path error, move the whole repository to a shorter folder.
 
-## 3. What-if parameter
-Modeling → New parameter → Numeric range: **Service Level**, 0.90 to 0.99, increment 0.005, default 0.95.
-This creates `Service Level Value`.
+## How the model works
 
-## 4. DAX measures
-```DAX
-Units Sold = SUM(sales_daily[units_sold])
-Revenue = SUMX(sales_daily, sales_daily[units_sold] * sales_daily[price])
+The products table filters five tables through product_id. Each relationship runs from the unique product key to the matching rows. Choose category and product filters from products so they reach every related table.
 
--- Forecast accuracy (backtest)
-Actual (Backtest)   = SUM(backtest_predictions[actual])
-Forecast (Backtest) = SUM(backtest_predictions[forecast])
-WAPE % =
-DIVIDE(
-    SUMX(backtest_predictions, ABS(backtest_predictions[actual] - backtest_predictions[forecast])),
-    [Actual (Backtest)]
-) * 100
-Forecast Bias % = DIVIDE([Forecast (Backtest)] - [Actual (Backtest)], [Actual (Backtest)]) * 100
+| Table | One row represents | Use |
+|---|---|---|
+| products | A product | Names, categories and costs |
+| sales_daily | A product on a historical date | Revenue and sales volume |
+| forecasts | A product on a future date | Expected units |
+| backtest_predictions | A product, test date and model | Forecast errors |
+| inventory_recommendations | A product in the current snapshot | Stock value, coverage and purchase quantities |
+| simulation_results | A product under one policy | Costs, fulfillment and shortage days |
 
--- Next 28 days
-Forecast Next 28d = SUM(forecasts[forecast])
-Forecast Lower = SUM(forecasts[forecast_lower])
-Forecast Upper = SUM(forecasts[forecast_upper])
+The other CSV files are summaries for cross-checking. Loading them into the same visuals could double-count totals. The data model contains the Power Query imports and all DAX measures in [model.bim](Retail.SemanticModel/model.bim).
 
--- Inventory (recomputed live from the service-level slider)
-Z Value = NORM.S.INV([Service Level Value])
-Safety Stock (Live) =
-SUMX(inventory_recommendations,
-     [Z Value] * inventory_recommendations[sigma_daily] * SQRT(inventory_recommendations[lead_time_days]))
-Reorder Point (Live) =
-SUMX(inventory_recommendations,
-     inventory_recommendations[avg_daily_forecast] * inventory_recommendations[lead_time_days]
-     + [Z Value] * inventory_recommendations[sigma_daily] * SQRT(inventory_recommendations[lead_time_days]))
-Products To Reorder =
-COUNTROWS(FILTER(inventory_recommendations,
-    inventory_recommendations[inventory_position] <=
+## Reading the measures
+
+- **Revenue** sums daily units times daily selling price. **Stock value** uses units on hand times unit cost. These cover different time periods.
+- **Forecast error** divides the sum of absolute errors by total actual demand for a single model. Format as a percentage. The historical comparison lines use LightGBM. Future dates are relative to the end of the saved sales history.
+- **Savings at 95%** compares the fixed 95% policy with baseline under the same product filters. The inventory purchase list also uses a fixed 95% target.
+- **Mean fill rate** averages the percentage of demand fulfilled for each product. A target is the planned probability of avoiding a shortage during replenishment. It differs from the fraction of units actually supplied.
+- **Shortage days** counts product-days. Two products with shortages on one date count twice.
+- **Policy comparisons** use five precomputed scenarios. Read optimized_0.975 as a 97.5% target. Costs and fill rates are blank when multiple policies would otherwise be combined into one total.
+
+## Optional next exercise
+
+Try changing the buffer for one product. Create a numeric parameter named Service Level from 0.90 to 0.99 in increments of 0.005. Set the default to 0.95. Add the following measure to a table alongside product name and the existing reorder point.
+
+~~~DAX
+Scenario reorder point =
+SUMX(
+    inventory_recommendations,
     inventory_recommendations[avg_daily_forecast] * inventory_recommendations[lead_time_days]
-    + [Z Value] * inventory_recommendations[sigma_daily] * SQRT(inventory_recommendations[lead_time_days])))
-Overstock Value = SUM(inventory_recommendations[excess_value])
-Avg Days of Cover = AVERAGE(inventory_recommendations[days_of_cover])
-Stockout Risk % = AVERAGE(inventory_recommendations[stockout_prob_lead_time])
+    + NORM.S.INV([Service Level Value]) * inventory_recommendations[sigma_daily]
+      * SQRT(inventory_recommendations[lead_time_days])
+)
+~~~
 
--- Simulation / impact
-Total Cost = SUM(simulation_results[total_cost])
-Fill Rate % = AVERAGE(simulation_results[fill_rate])
-Cost Saving vs Baseline % =
-VAR base = CALCULATE([Total Cost], simulation_results[policy] = "baseline")
-VAR opt  = CALCULATE([Total Cost], simulation_results[policy] = "optimized_0.950")
-RETURN DIVIDE(base - opt, base)
-```
-> Note: measures like `Products To Reorder` use row-level conditions, so keep them in a visual that
-> filters by product (card or table) — they will not need a relationship to the parameter.
-
-## 5. Report pages
-| Page | Visuals |
-|---|---|
-| **1. Executive Summary** | KPI cards: WAPE %, Fill Rate %, Cost Saving %, Products To Reorder, Overstock Value · bar chart of status counts · top-10 stockout-risk table |
-| **2. Forecast Explorer** | Product slicer · line chart (Actual vs Backtest forecast) · line + band chart for next-28-day forecast with Lower/Upper · model comparison bar (WAPE by model from `model_metrics`) |
-| **3. Inventory Actions** | Table: product, on_hand, reorder_point, safety_stock, eoq, days_of_cover, status (conditional formatting: red = Reorder now, amber = Overstock) · **Service Level slider** · scatter: days_of_cover vs stockout probability |
-| **4. Cost Trade-off** | Stacked column (holding / ordering / stockout cost) by policy from `service_level_tradeoff` · line: fill rate vs total cost · text box with the 3 key insights |
-
-## 6. Polish
-- Drill-through from a category to its products.
-- Tooltips showing the forecast band.
-- Consistent theme; a title bar; "How to read this" text box on each page.
-- Publish to Power BI Service → screenshot each page for your README.
+The slider changes this measure only. The simulation and purchase list remain fixed. Small differences at 95% can arise because the CSV contains rounded inputs.

@@ -1,0 +1,157 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.1.0/schema.json",
+  "name": "27232a1c709aeb58c013",
+  "position": {
+    "x": 20,
+    "y": 160,
+    "width": 1240,
+    "height": 540,
+    "z": 4000,
+    "tabOrder": 4000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "products"
+                    }
+                  },
+                  "Property": "product_name"
+                }
+              },
+              "queryRef": "products.product_name",
+              "displayName": "Product name"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "inventory_recommendations"
+                    }
+                  },
+                  "Property": "status"
+                }
+              },
+              "queryRef": "inventory_recommendations.status",
+              "displayName": "Status"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "inventory_recommendations"
+                    }
+                  },
+                  "Property": "on_hand"
+                }
+              },
+              "queryRef": "inventory_recommendations.on_hand",
+              "displayName": "On hand"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "inventory_recommendations"
+                    }
+                  },
+                  "Property": "on_order"
+                }
+              },
+              "queryRef": "inventory_recommendations.on_order",
+              "displayName": "On order"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "inventory_recommendations"
+                    }
+                  },
+                  "Property": "days_of_cover"
+                }
+              },
+              "queryRef": "inventory_recommendations.days_of_cover",
+              "displayName": "Days of cover"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "inventory_recommendations"
+                    }
+                  },
+                  "Property": "safety_stock"
+                }
+              },
+              "queryRef": "inventory_recommendations.safety_stock",
+              "displayName": "Safety stock"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "inventory_recommendations"
+                    }
+                  },
+                  "Property": "reorder_point"
+                }
+              },
+              "queryRef": "inventory_recommendations.reorder_point",
+              "displayName": "Reorder point"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "inventory_recommendations"
+                    }
+                  },
+                  "Property": "suggested_order_qty"
+                }
+              },
+              "queryRef": "inventory_recommendations.suggested_order_qty",
+              "displayName": "Suggested order qty"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Purchase list  /  95% service target'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,62 +1,62 @@
-# 📦 Demand Forecasting & Inventory Optimizer
+# Retail inventory and demand planning in Power BI
 
-End-to-end project: **forecast SKU-level demand → turn forecast error into safety stock, reorder points and order
-quantities → prove the policy in a simulation → serve it through MySQL, Power BI and a Streamlit app.**
+**Which products should a buyer reorder today, and what would it cost to keep more stock available?**
 
-## Problem
-A retailer holds too much stock on slow items and runs out of fast ones. Given 3 years of daily sales for
-32 products, answer: *how much will we sell in the next 28 days, when should each product be reordered, and
-what does that do to cost and service level?*
+This Power BI project uses three years of synthetic daily sales for 32 grocery products. The report connects a purchasing list to a 28-day demand forecast and compares five stocking policies over an 84-day simulation.
 
-## Architecture
-```
- sales_daily.csv ─┐                      ┌── MySQL / SQLite ──► Power BI dashboard
- products.csv     ├─► features ─► 3 models ─► backtest ─► safety stock / ROP / EOQ ─┤
- stock snapshot  ─┘   (no leakage)  (rolling origin)          └── policy simulation └── Streamlit app
-```
+[Open the setup guide](powerbi/POWERBI_GUIDE.md) · [Report files](powerbi/Retail.Report/definition/pages) · [Data model and DAX](powerbi/Retail.SemanticModel/model.bim) · [CSV data](powerbi/data)
 
-## Methods
-| Step | What was done |
+## A buying decision
+
+The simulated store has **29 bags of sugar** left. At 10.27 bags per day, that covers less than three days. The supplier needs ten days. The suggested order of **165 bags** helps replenish stock, but a buyer should also check whether an earlier delivery is possible.
+
+| Product | Available | Days of cover | Reorder point | Suggested purchase |
+|---|---:|---:|---:|---:|
+| Sugar 5kg | 29 | 2.82 | 127.07 | 165 |
+| Salt 1kg | 129 | 3.31 | 261.96 | 515 |
+| Basmati Rice 5kg | 360 | 28.25 | 118.47 | 0 |
+
+## Explore the report
+
+| Page | Question to investigate |
 |---|---|
-| Data | 32 SKUs × 1,096 days, synthetic: trend, weekly + yearly seasonality, festivals, promotions, negative-binomial noise |
-| Features | lags 28/35/42/49/364, rolling mean/std (all shifted ≥ 28 days → leakage-safe), calendar, promo, holiday |
-| Models | Seasonal-naive baseline · Holt-Winters ETS · LightGBM (Poisson objective) |
-| Evaluation | Rolling-origin backtest, 4 folds × 28 days. Metrics: WAPE, MAPE, RMSE, Bias |
-| Inventory | `SS = Z·σ·√L`, `ROP = d·L + SS`, `EOQ = √(2DS/H)`, stockout probability over lead time |
-| Simulation | 84-day day-by-day (s,Q) simulation on out-of-sample demand: rule-of-thumb policy vs forecast-driven policy at 90/95/97.5/99% service levels |
+| 01 · Executive overview | Which categories drive revenue? How much money is tied up in inventory? |
+| 02 · Demand analysis | Where did predictions miss actual sales? What demand is forecast for January 1–28, 2026? |
+| 03 · Inventory actions | Which 7 products need orders? Which 12 have excess stock? |
+| 04 · Cost and service | Does carrying more stock reduce the combined cost of storage, ordering and missed sales? |
 
-## Results (this run, synthetic data)
-| Metric | Result |
-|---|---|
-| Best model | LightGBM, WAPE **27.4%** (seasonal-naive 34.7%, ETS 31.3%) → ~21% lower error than baseline |
-| Policy at 95% service level | total cost **−7.0%** vs rule-of-thumb, fill rate 99.0% vs 98.9% |
-| Policy at 99% service level | total cost **−18.4%**, stockout days 18 vs 35 |
-| Stock status | 7 products need reordering, 12 are overstocked, 13 healthy |
+## What the simulation shows
 
-Caveats stated honestly: data is synthetic; the stock snapshot is simulated; the simulation assumes lost sales and
-fixed lead times over 84 days. Treat the percentages as a demonstration of the method, not a real-world claim.
-Re-run on real shop data to get numbers you can quote.
+| Policy | Total cost (model units) | Mean fill rate | Product-days with shortages |
+|---|---:|---:|---:|
+| Baseline | 244,877.30 | 98.88% | 35 |
+| 90% target | 239,335.17 | 98.81% | 47 |
+| 95% target | 227,846.32 | 99.00% | 36 |
+| 97.5% target | 215,488.86 | 99.35% | 25 |
+| 99% target | 199,914.36 | 99.56% | 18 |
 
-## Run it
-```bash
-pip install -r requirements.txt
-python src/run_pipeline.py          # ~25 s: data → models → inventory → simulation → DB + CSVs
-streamlit run app/streamlit_app.py  # interactive demo
-pytest tests                        # formulas, leakage check, simulator
-```
-**MySQL:** `export DATABASE_URL="mysql+pymysql://user:password@localhost:3306/inventory"` before running
-(SQLite is used by default; MySQL loading was not tested in this environment).
-**Power BI:** follow `powerbi/POWERBI_GUIDE.md` (CSV exports + DAX measures provided).
-**Real data:** replace `data/sales_daily.csv`, `data/products.csv` and `data/inventory_snapshot.csv` using the same columns.
+The default 95% target cut simulated costs by **7.0%** while adding one product-day with a shortage. The 99% policy had the lowest total cost in this run. Lower lost-sales costs outweighed additional holding costs. These results depend on fixed supplier lead times and assumed lost sales. They do not establish savings for a real retailer.
 
-## Project layout
-```
-src/  config.py generate_data.py forecast.py inventory.py db.py run_pipeline.py
-sql/  schema_mysql.sql analysis_queries.sql
-powerbi/  POWERBI_GUIDE.md  data/*.csv
-app/  streamlit_app.py       tests/  test_core.py       outputs/  *.csv
-```
+## Run the project
 
-## Ideas to extend
-Prophet/N-BEATS comparison · probabilistic (quantile) forecasts · variable lead times · multi-echelon stock ·
-promo-planning what-if · Airflow schedule for weekly re-forecasts.
+Download the full repository and follow the [Power BI setup](powerbi/POWERBI_GUIDE.md). The editable starter report uses the PBIP format. It ships with CSVs and requires a local refresh. Its structure and field references have been checked. Desktop rendering and refresh still need verification.
+
+### Supporting analysis
+
+Python generates the data and compares weekly seasonal naive, exponential smoothing and LightGBM over four successive 28-day test windows. LightGBM achieved the lowest weighted absolute percentage error (27.36%, compared with 34.69% and 31.25%). Forecast errors inform safety stock. Expected demand during delivery plus that buffer sets the reorder point. Economic order quantity balances ordering and holding costs.
+
+- [Forecasting](src/forecast.py) · [Inventory simulation](src/inventory.py) · [SQL analysis](sql/analysis_queries.sql)
+- SQLite is the default database. MySQL is optional through the DATABASE_URL environment variable.
+- The [Streamlit app](app/streamlit_app.py) is an optional way to explore the results.
+
+Run the report checks from the repository root with Python 3. No additional packages are needed.
+
+    python tests/test_report.py
+
+To regenerate the synthetic data and results, use a separate working copy. The pipeline writes new exports and database tables.
+
+    python -m pip install -r requirements.txt
+    python src/run_pipeline.py
+    python -m pip install pytest
+    python -m pytest tests
+    python -m streamlit run app/streamlit_app.py

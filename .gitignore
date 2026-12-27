@@ -1,0 +1,8 @@
+# Local caches and credentials
+**/.pbi/
+__pycache__/
+.pytest_cache/
+.venv/
+.env
+*.pyc
+*.pbix

@@ -1,0 +1,656 @@
+{
+  "name": "Retail",
+  "compatibilityLevel": 1567,
+  "model": {
+    "culture": "en-US",
+    "tables": [
+      {
+        "name": "products",
+        "columns": [
+          {
+            "name": "product_id",
+            "sourceColumn": "product_id",
+            "dataType": "int64",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "product_name",
+            "sourceColumn": "product_name",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "category",
+            "sourceColumn": "category",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "unit_cost",
+            "sourceColumn": "unit_cost",
+            "dataType": "double",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "unit_price",
+            "sourceColumn": "unit_price",
+            "dataType": "double",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "lead_time_days",
+            "sourceColumn": "lead_time_days",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "order_cost",
+            "sourceColumn": "order_cost",
+            "dataType": "double",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "holding_rate",
+            "sourceColumn": "holding_rate",
+            "dataType": "double",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "products",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Raw = Csv.Document(File.Contents(DataFolder & \"\\products.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Raw, [PromoteAllScalars=true]),",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"product_id\", Int64.Type}, {\"product_name\", type text}, {\"category\", type text}, {\"unit_cost\", type number}, {\"unit_price\", type number}, {\"lead_time_days\", Int64.Type}, {\"order_cost\", type number}, {\"holding_rate\", type number}}, \"en-US\")",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ],
+        "measures": []
+      },
+      {
+        "name": "sales_daily",
+        "columns": [
+          {
+            "name": "date",
+            "sourceColumn": "date",
+            "dataType": "dateTime",
+            "summarizeBy": "none",
+            "formatString": "yyyy-MM-dd"
+          },
+          {
+            "name": "product_id",
+            "sourceColumn": "product_id",
+            "dataType": "int64",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "units_sold",
+            "sourceColumn": "units_sold",
+            "dataType": "double",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "price",
+            "sourceColumn": "price",
+            "dataType": "double",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "promo_flag",
+            "sourceColumn": "promo_flag",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "holiday_flag",
+            "sourceColumn": "holiday_flag",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "product_name",
+            "sourceColumn": "product_name",
+            "dataType": "string",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "category",
+            "sourceColumn": "category",
+            "dataType": "string",
+            "summarizeBy": "none",
+            "isHidden": true
+          }
+        ],
+        "partitions": [
+          {
+            "name": "sales_daily",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Raw = Csv.Document(File.Contents(DataFolder & \"\\sales_daily.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Raw, [PromoteAllScalars=true]),",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"date\", type datetime}, {\"product_id\", Int64.Type}, {\"units_sold\", type number}, {\"price\", type number}, {\"promo_flag\", Int64.Type}, {\"holiday_flag\", Int64.Type}, {\"product_name\", type text}, {\"category\", type text}}, \"en-US\")",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Revenue",
+            "expression": "SUMX(sales_daily, sales_daily[units_sold] * sales_daily[price])",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Units sold",
+            "expression": "SUM(sales_daily[units_sold])",
+            "formatString": "#,0"
+          }
+        ]
+      },
+      {
+        "name": "forecasts",
+        "columns": [
+          {
+            "name": "date",
+            "sourceColumn": "date",
+            "dataType": "dateTime",
+            "summarizeBy": "none",
+            "formatString": "yyyy-MM-dd"
+          },
+          {
+            "name": "product_id",
+            "sourceColumn": "product_id",
+            "dataType": "int64",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "forecast",
+            "sourceColumn": "forecast",
+            "dataType": "double",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "forecast_lower",
+            "sourceColumn": "forecast_lower",
+            "dataType": "double",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "forecast_upper",
+            "sourceColumn": "forecast_upper",
+            "dataType": "double",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "forecasts",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Raw = Csv.Document(File.Contents(DataFolder & \"\\forecasts.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Raw, [PromoteAllScalars=true]),",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"date\", type datetime}, {\"product_id\", Int64.Type}, {\"forecast\", type number}, {\"forecast_lower\", type number}, {\"forecast_upper\", type number}}, \"en-US\")",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Expected units",
+            "expression": "SUM(forecasts[forecast])",
+            "formatString": "#,0"
+          }
+        ]
+      },
+      {
+        "name": "backtest_predictions",
+        "columns": [
+          {
+            "name": "date",
+            "sourceColumn": "date",
+            "dataType": "dateTime",
+            "summarizeBy": "none",
+            "formatString": "yyyy-MM-dd"
+          },
+          {
+            "name": "product_id",
+            "sourceColumn": "product_id",
+            "dataType": "int64",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "model",
+            "sourceColumn": "model",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "forecast",
+            "sourceColumn": "forecast",
+            "dataType": "double",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "actual",
+            "sourceColumn": "actual",
+            "dataType": "double",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "fold",
+            "sourceColumn": "fold",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "backtest_predictions",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Raw = Csv.Document(File.Contents(DataFolder & \"\\backtest_predictions.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Raw, [PromoteAllScalars=true]),",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"date\", type datetime}, {\"product_id\", Int64.Type}, {\"model\", type text}, {\"forecast\", type number}, {\"actual\", type number}, {\"fold\", Int64.Type}}, \"en-US\")",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Forecast error",
+            "expression": "IF(HASONEVALUE(backtest_predictions[model]), DIVIDE(SUMX(backtest_predictions, ABS(backtest_predictions[actual] - backtest_predictions[forecast])), SUM(backtest_predictions[actual])))",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "Actual units",
+            "expression": "CALCULATE(SUM(backtest_predictions[actual]), backtest_predictions[model] = \"lightgbm\")",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Predicted units",
+            "expression": "CALCULATE(SUM(backtest_predictions[forecast]), backtest_predictions[model] = \"lightgbm\")",
+            "formatString": "#,0"
+          }
+        ]
+      },
+      {
+        "name": "inventory_recommendations",
+        "columns": [
+          {
+            "name": "product_id",
+            "sourceColumn": "product_id",
+            "dataType": "int64",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "product_name",
+            "sourceColumn": "product_name",
+            "dataType": "string",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "category",
+            "sourceColumn": "category",
+            "dataType": "string",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "service_level",
+            "sourceColumn": "service_level",
+            "dataType": "double",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "avg_daily_forecast",
+            "sourceColumn": "avg_daily_forecast",
+            "dataType": "double",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "sigma_daily",
+            "sourceColumn": "sigma_daily",
+            "dataType": "double",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "lead_time_days",
+            "sourceColumn": "lead_time_days",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "safety_stock",
+            "sourceColumn": "safety_stock",
+            "dataType": "double",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "reorder_point",
+            "sourceColumn": "reorder_point",
+            "dataType": "double",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "eoq",
+            "sourceColumn": "eoq",
+            "dataType": "double",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "on_hand",
+            "sourceColumn": "on_hand",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "on_order",
+            "sourceColumn": "on_order",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "inventory_position",
+            "sourceColumn": "inventory_position",
+            "dataType": "double",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "days_of_cover",
+            "sourceColumn": "days_of_cover",
+            "dataType": "double",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "stockout_prob_lead_time",
+            "sourceColumn": "stockout_prob_lead_time",
+            "dataType": "double",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "status",
+            "sourceColumn": "status",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "suggested_order_qty",
+            "sourceColumn": "suggested_order_qty",
+            "dataType": "double",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "excess_value",
+            "sourceColumn": "excess_value",
+            "dataType": "double",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "inventory_recommendations",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Raw = Csv.Document(File.Contents(DataFolder & \"\\inventory_recommendations.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Raw, [PromoteAllScalars=true]),",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"product_id\", Int64.Type}, {\"product_name\", type text}, {\"category\", type text}, {\"service_level\", type number}, {\"avg_daily_forecast\", type number}, {\"sigma_daily\", type number}, {\"lead_time_days\", Int64.Type}, {\"safety_stock\", type number}, {\"reorder_point\", type number}, {\"eoq\", type number}, {\"on_hand\", Int64.Type}, {\"on_order\", Int64.Type}, {\"inventory_position\", type number}, {\"days_of_cover\", type number}, {\"stockout_prob_lead_time\", type number}, {\"status\", type text}, {\"suggested_order_qty\", type number}, {\"excess_value\", type number}}, \"en-US\")",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Reorder count",
+            "expression": "COALESCE(CALCULATE(COUNTROWS(inventory_recommendations), inventory_recommendations[status] = \"Reorder now\"), 0)",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Products by status",
+            "expression": "COUNTROWS(inventory_recommendations)",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Stock value",
+            "expression": "SUMX(inventory_recommendations, inventory_recommendations[on_hand] * RELATED(products[unit_cost]))",
+            "formatString": "#,0"
+          }
+        ]
+      },
+      {
+        "name": "simulation_results",
+        "columns": [
+          {
+            "name": "product_id",
+            "sourceColumn": "product_id",
+            "dataType": "int64",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "product_name",
+            "sourceColumn": "product_name",
+            "dataType": "string",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "category",
+            "sourceColumn": "category",
+            "dataType": "string",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "policy",
+            "sourceColumn": "policy",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "sim_days",
+            "sourceColumn": "sim_days",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "units_sold",
+            "sourceColumn": "units_sold",
+            "dataType": "double",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "units_lost",
+            "sourceColumn": "units_lost",
+            "dataType": "double",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "fill_rate",
+            "sourceColumn": "fill_rate",
+            "dataType": "double",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "stockout_days",
+            "sourceColumn": "stockout_days",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "avg_inventory",
+            "sourceColumn": "avg_inventory",
+            "dataType": "double",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "n_orders",
+            "sourceColumn": "n_orders",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "holding_cost",
+            "sourceColumn": "holding_cost",
+            "dataType": "double",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "ordering_cost",
+            "sourceColumn": "ordering_cost",
+            "dataType": "double",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "stockout_cost",
+            "sourceColumn": "stockout_cost",
+            "dataType": "double",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "total_cost",
+            "sourceColumn": "total_cost",
+            "dataType": "double",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "simulation_results",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Raw = Csv.Document(File.Contents(DataFolder & \"\\simulation_results.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Raw, [PromoteAllScalars=true]),",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"product_id\", Int64.Type}, {\"product_name\", type text}, {\"category\", type text}, {\"policy\", type text}, {\"sim_days\", Int64.Type}, {\"units_sold\", type number}, {\"units_lost\", type number}, {\"fill_rate\", type number}, {\"stockout_days\", Int64.Type}, {\"avg_inventory\", type number}, {\"n_orders\", Int64.Type}, {\"holding_cost\", type number}, {\"ordering_cost\", type number}, {\"stockout_cost\", type number}, {\"total_cost\", type number}}, \"en-US\")",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Total cost",
+            "expression": "IF(HASONEVALUE(simulation_results[policy]), SUM(simulation_results[total_cost]))",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Holding",
+            "expression": "IF(HASONEVALUE(simulation_results[policy]), SUM(simulation_results[holding_cost]))",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Orders",
+            "expression": "IF(HASONEVALUE(simulation_results[policy]), SUM(simulation_results[ordering_cost]))",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Lost sales cost",
+            "expression": "IF(HASONEVALUE(simulation_results[policy]), SUM(simulation_results[stockout_cost]))",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Shortage days",
+            "expression": "IF(HASONEVALUE(simulation_results[policy]), SUM(simulation_results[stockout_days]))",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Mean fill rate",
+            "expression": "IF(HASONEVALUE(simulation_results[policy]), AVERAGE(simulation_results[fill_rate])/100)",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "Baseline cost",
+            "expression": "CALCULATE([Total cost], simulation_results[policy] = \"baseline\")",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Savings at 95%",
+            "expression": "1 - DIVIDE(CALCULATE([Total cost], simulation_results[policy] = \"optimized_0.950\"), [Baseline cost], 1)",
+            "formatString": "0.00%"
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "name": "sales_dailyProducts",
+        "fromTable": "sales_daily",
+        "fromColumn": "product_id",
+        "toTable": "products",
+        "toColumn": "product_id"
+      },
+      {
+        "name": "forecastsProducts",
+        "fromTable": "forecasts",
+        "fromColumn": "product_id",
+        "toTable": "products",
+        "toColumn": "product_id"
+      },
+      {
+        "name": "backtest_predictionsProducts",
+        "fromTable": "backtest_predictions",
+        "fromColumn": "product_id",
+        "toTable": "products",
+        "toColumn": "product_id"
+      },
+      {
+        "name": "inventory_recommendationsProducts",
+        "fromTable": "inventory_recommendations",
+        "fromColumn": "product_id",
+        "toTable": "products",
+        "toColumn": "product_id"
+      },
+      {
+        "name": "simulation_resultsProducts",
+        "fromTable": "simulation_results",
+        "fromColumn": "product_id",
+        "toTable": "products",
+        "toColumn": "product_id"
+      }
+    ],
+    "expressions": [
+      {
+        "name": "DataFolder",
+        "kind": "m",
+        "expression": "\"C:\\Retail\\powerbi\\data\" meta [IsParameterQuery=true, Type=\"Text\", IsParameterQueryRequired=true]"
+      }
+    ]
+  }
+}

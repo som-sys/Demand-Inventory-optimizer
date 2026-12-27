@@ -144,4 +144,4 @@ def tradeoff_table(sim):
         ordering_cost=("ordering_cost", "sum"), stockout_cost=("stockout_cost", "sum"),
         total_cost=("total_cost", "sum")).reset_index()
     g["service_level"] = g.policy.map(lambda s: np.nan if s == "baseline" else float(s.split("_")[1]))
-    return g.round(2)
+    return g.round(2).assign(service_level=g["service_level"])
