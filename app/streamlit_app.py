@@ -1,0 +1,76 @@
+"""Interactive demo:  streamlit run app/streamlit_app.py   (run the pipeline first)"""
+import sys
+from pathlib import Path
+import pandas as pd
+import plotly.graph_objects as go
+import plotly.express as px
+import streamlit as st
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+import inventory as I
+
+OUT = ROOT / "outputs"
+st.set_page_config(page_title="Demand & Inventory Optimizer", layout="wide")
+
+
+@st.cache_data
+def load():
+    r = lambda n, **k: pd.read_csv(OUT / f"{n}.csv", **k)
+    return dict(products=r("products"), sales=r("sales_daily", parse_dates=["date"]),
+                fc=r("forecasts", parse_dates=["date"]), bt=r("backtest_predictions", parse_dates=["date"]),
+                metrics=r("model_metrics"), rec=r("inventory_recommendations"),
+                trade=r("service_level_tradeoff"), summary=r("impact_summary"))
+
+try:
+    D = load()
+except FileNotFoundError:
+    st.error("Outputs not found. Run `python src/run_pipeline.py` first."); st.stop()
+
+st.title("📦 Demand Forecasting & Inventory Optimizer")
+s = D["summary"].iloc[0]
+c1, c2, c3, c4 = st.columns(4)
+c1.metric("Best model", s.best_model)
+c2.metric("Forecast error (WAPE)", f"{s.backtest_WAPE:.1f}%", f"{s.backtest_WAPE - s.naive_WAPE:.1f} pts vs naive", delta_color="inverse")
+c3.metric("Simulated fill rate", f"{s.optimized_fill_rate:.2f}%", f"{s.optimized_fill_rate - s.baseline_fill_rate:+.2f} pts vs baseline")
+c4.metric("Simulated total cost", f"₹{s.optimized_total_cost:,.0f}", f"{s.cost_change_pct:+.1f}% vs baseline", delta_color="inverse")
+
+tab1, tab2, tab3 = st.tabs(["Forecast explorer", "Reorder recommendations", "Service-level trade-off"])
+
+with tab1:
+    names = D["products"].set_index("product_id").product_name
+    pid = st.selectbox("Product", names.index, format_func=lambda i: names[i])
+    hist = D["sales"][D["sales"].product_id == pid].tail(120)
+    bt = D["bt"][(D["bt"].product_id == pid) & (D["bt"].model == s.best_model)]
+    fc = D["fc"][D["fc"].product_id == pid]
+    fig = go.Figure()
+    fig.add_scatter(x=hist.date, y=hist.units_sold, name="Actual", line=dict(color="#1f77b4"))
+    fig.add_scatter(x=bt.date, y=bt.forecast, name="Backtest forecast", line=dict(color="#ff7f0e", dash="dot"))
+    fig.add_scatter(x=fc.date, y=fc.forecast_upper, line=dict(width=0), showlegend=False, hoverinfo="skip")
+    fig.add_scatter(x=fc.date, y=fc.forecast_lower, fill="tonexty", fillcolor="rgba(44,160,44,.2)",
+                    line=dict(width=0), name="80% band")
+    fig.add_scatter(x=fc.date, y=fc.forecast, name="Next 28 days", line=dict(color="#2ca02c"))
+    fig.update_layout(height=430, margin=dict(l=0, r=0, t=10, b=0), yaxis_title="Units / day")
+    st.plotly_chart(fig, width="stretch")
+
+with tab2:
+    sl = st.select_slider("Target service level", options=[0.90, 0.95, 0.975, 0.99], value=0.95,
+                          format_func=lambda x: f"{x:.1%}")
+    sigma = D["rec"][["product_id", "sigma_daily"]]
+    snap = D["rec"][["product_id", "on_hand", "on_order"]]
+    rec = I.build_recommendations(D["fc"], sigma, D["products"], snap, sl)
+    k1, k2, k3 = st.columns(3)
+    k1.metric("Reorder now", int((rec.status == "Reorder now").sum()))
+    k2.metric("Overstock", int((rec.status == "Overstock").sum()))
+    k3.metric("Capital tied in excess stock", f"₹{rec.excess_value.sum():,.0f}")
+    st.dataframe(rec.sort_values("stockout_prob_lead_time", ascending=False), width="stretch", hide_index=True)
+
+with tab3:
+    t = D["trade"].copy()
+    t["label"] = t.policy.str.replace("optimized_", "Forecast-driven @ ", regex=False)
+    fig2 = px.bar(t, x="label", y=["holding_cost", "ordering_cost", "stockout_cost"], barmode="stack",
+                  labels={"value": "Cost (₹)", "label": ""})
+    st.plotly_chart(fig2, width="stretch")
+    st.dataframe(t.drop(columns="label"), width="stretch", hide_index=True)
+    st.caption("Simulated over the last 84 days using actual out-of-sample demand; lost-sales assumption; "
+               "stockout cost = lost units × unit margin.")
