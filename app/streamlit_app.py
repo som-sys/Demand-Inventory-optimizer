@@ -31,9 +31,11 @@ def map_columns(tables):
         keys = [guess(c) for c in frame.columns]
         identified = [n.replace("_", " ") for n, cols in FIELDS.items() if set(cols) <= set(keys)]
         prefix = f"{st.session_state.get('batch', 0)}_{i}"
-        with st.expander(label + "  /  " + (", ".join(identified) or "Check columns"),
-                         expanded=not identified):
-            if st.checkbox("Skip this table", key=prefix, on_change=clear):
+        if identified and len(set(keys)) == len(keys):
+            mapped.append((label, frame))
+            continue
+        with st.expander(f"Match columns for table {i + 1}", expanded=True):
+            if st.selectbox("Use this table?", ["Include", "Ignore"], key=prefix, on_change=clear) == "Ignore":
                 continue
             st.caption("Match each source column to a report field. Leave unused columns set to Ignore.")
             chosen = {}
@@ -81,7 +83,7 @@ steps = st.empty()
 
 def show_step(current):
     items = []
-    for index, label in enumerate(("Upload", "Review", "Results"), 1):
+    for index, label in enumerate(("Upload", "Processing", "Results"), 1):
         state = "active" if index == current else "done" if index < current else ""
         number = "✓" if index < current else index
         items.append(f'<b class="{state}"><i>{number}</i>{label}</b>')
@@ -104,14 +106,15 @@ with st.container(border=True):
                            "combined.csv", "text/csv", icon=":material/download:")
 
 preview = st.container()
+corrections = st.empty()
 mapped = []
-if files:
+if files and "results" not in st.session_state:
     try:
         if "tables" not in st.session_state:
             st.session_state.tables = read_tables([(f.name, f.getvalue()) for f in files])
-        st.subheader("Review column matches")
-        st.caption("Open a table to adjust its fields or skip a sheet you don’t need.")
-        mapped = map_columns(st.session_state.tables)
+        tables = [(f"Table {i}", frame) for i, (_, frame) in enumerate(st.session_state.tables, 1)]
+        with corrections.container():
+            mapped = map_columns(tables)
     except ValueError as exc:
         st.error(str(exc))
         st.stop()
@@ -126,9 +129,10 @@ if mapped and "results" not in st.session_state:
                     z.writestr(name + ".csv", table.to_csv(index=False).encode())
             st.session_state.export = archive.getvalue()
             st.session_state.results = results
+            corrections.empty()
     except (ValueError, ImportError) as exc:
         st.warning(str(exc))
-elif files and not mapped:
+elif files and not mapped and "results" not in st.session_state:
     st.info("Include at least one table to see results.")
 
 
@@ -164,7 +168,7 @@ def report_preview(data):
         chart = pd.concat([actual.rename("Sold"), future.rename("Forecast")], axis=1)
         st.line_chart(chart, color=["#159a88", "#e09332"], height=260)
     with orders:
-        urgent = st.checkbox("Only show products to reorder")
+        urgent = st.radio("Stock status", ["All products", "Reorder now"], horizontal=True) == "Reorder now"
         rows = stock[stock.status.eq("Reorder now")] if urgent else stock
         fields = ["product_name", "status", "on_hand", "on_order", "reorder_point", "suggested_order_qty"]
         st.dataframe(rows.sort_values("days_of_cover")[fields].rename(columns=lambda name: name.replace("_", " ").capitalize()),

@@ -84,3 +84,17 @@ def test_mixed_ui():
         assert len(pd.read_csv(z.open("forecasts.csv"))) == 28
     app.get("file_uploader")[0].clear().run(timeout=20)
     assert "export" not in app.session_state and not app.metric
+
+
+def test_zip_goes_directly_to_dashboard():
+    from streamlit.testing.v1 import AppTest
+    from pathlib import Path
+    app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app/streamlit_app.py"))
+    app.run(timeout=20)
+    content = archive([part.getvalue() for part in dataset(5).values()])
+    app.get("file_uploader")[0].upload("retail-upload.zip", content).run(timeout=30)
+    for _ in range(2):
+        assert not app.exception and len(app.metric) == 3
+        assert not app.checkbox and not app.selectbox and not app.info
+        assert all("folder/" not in item.label for item in app.expander)
+        app.run(timeout=20)
