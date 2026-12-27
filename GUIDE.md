@@ -1,46 +1,17 @@
-# When should a retailer reorder?
+# Using your own sales and inventory data
 
-[Open the upload tool](https://demand-inventory-optimizer-tzxe4cudinbdcwgwj57dcw.streamlit.app/) · [Sample files](example) · [Measured results](example/results)
+[Project overview](README.md) · [Live app](https://demand-inventory-optimizer-tzxe4cudinbdcwgwj57dcw.streamlit.app/) · [Sample walkthrough](example/README.md)
 
-![Simulated cost and inventory](results.png)
+Start with the [blank combined CSV](templates/combined.csv) if you keep everything in one sheet. If you already track sales, product costs and stock separately, keep those tables separate and upload them together.
 
-### Would I order more stock?
+## From upload to dashboard
 
-On these 1,120 synthetic records, I'd try the 95% policy first. It reduced simulated cost by **17.7%** while maintaining full demand coverage. The 90% setting had one stockout day. These figures describe a simulation on four products with fixed lead times.
+1. Add your files to the uploader. Recognized tables start processing automatically. If a header is unfamiliar, match it to a field or ignore the unrelated sheet.
+2. Check the dates and totals. The forecast starts the day after the last sale date in the dataset. A history ending last year will produce a forecast for that period.
+3. Filter by product or category. The sales date picker changes historical revenue and volume only. The model selection and forecast horizon stay fixed.
+4. Move the service slider to explore the purchase plan. The overview stays at 95% and the cost comparison uses four predefined targets plus a baseline.
 
-| Policy | Total cost | Average units | Stockout days |
-|---|---:|---:|---:|
-| Baseline | 8,469.14 | 998.95 | 0 |
-| 95% target | 6,966.58 | 918.47 | 0 |
-
-Across four 28-day windows, copying sales from 28 days earlier gave 12.42% weighted absolute percentage error. Averaging four matching weekdays gave 10.07%. Only the last three windows inform the policy comparison. This run uses the weekly model only.
-
-Upload the three CSVs directly inside example, or reproduce the results locally.
-
-    python sample.py
-    python src/run_pipeline.py example --weekly-only --output outputs
-    python compare.py
-
-
-
-
-Ordering early ties up cash. Waiting too long can mean losing sales. I built this project to compare those costs using daily sales, product details and a snapshot of current stock.
-
-The dashboard compares four-week weekday averages, Holt-Winters and LightGBM when available. The lowest overall WAPE across four backtests determines the purchasing forecast. All eligible models appear in the daily table. The service slider changes inventory recommendations while simulations compare four fixed targets and a baseline. Downloads are optional.
-
-## Start locally
-
-From the project directory run
-
-    python -m pip install -r requirements.txt
-    python -m streamlit run app/streamlit_app.py
-
-1. Drop one or more CSV, XLS, XLSX or ZIP files into the same uploader. Mix formats or use a single workbook with several sheets. Start with the [combined CSV](templates/combined.csv) or [separate templates](templates) if needed.
-2. Recognized uploads open the dashboard automatically. If a table cannot be recognized, match its columns or ignore that table.
-3. Optional for Power BI Desktop only: download the results ZIP and extract it into a dedicated folder for this dataset.
-4. For the optional Desktop version, open [Retail.pbip](powerbi/Retail.pbip) in Power BI Desktop. [Set DataFolder and refresh](powerbi/POWERBI_GUIDE.md) to populate the four report pages.
-
-To switch datasets, clear the upload and add the new files, run again and extract into a new folder. Changing a file clears the current app results. Power BI keeps its last imported data until you change DataFolder and refresh successfully. Keep input files, exports and local caches out of public repositories.
+The daily CSV follows the product filters. The Excel workbook also reflects the slider. The full ZIP exports all products at the default 95% target and can feed [Power BI Desktop](powerbi/POWERBI_GUIDE.md). Clear the uploader before switching stores.
 
 ## File formats and matching
 
@@ -60,20 +31,36 @@ Headers ignore case, spaces and hyphens. Supported aliases include SKU for numer
 
 Use the same numeric product IDs across all files, one currency and consistent units. Unit cost, ordering cost, lead time and holding rate must be positive. The simulation assumes a nonnegative margin. Aggregate transaction logs to daily product totals before importing. The app checks IDs and dates but cannot detect two unrelated stores using identical IDs.
 
-## Report questions
+## How the calculations work
 
-- **Executive overview** — Which categories generate revenue and how much stock is tied up?
-- **Demand analysis** — How well did the model predict past sales? What demand is expected over the next 28 days?
-- **Inventory actions** — Which products have reached their reorder point at the 95% service target?
-- **Cost and service** — How do five stocking policies compare over 84 historical days?
+- **Forecast selection.** The app holds out four consecutive 28-day periods. It compares the weekly average, Holt-Winters and LightGBM across the same dates. WAPE divides the sum of absolute errors by total actual demand. The lowest overall score determines one model for all products. A product filter can show a different local ranking.
+- **Forecast range.** The selected forecast plus or minus 1.28 times the product’s historical error standard deviation gives an approximate 80% range. The lower bound stops at zero. Actual coverage can differ, particularly for intermittent sales.
+- **Purchase trigger.** Expected daily demand times delivery days gives expected lead-time demand. Add safety stock to get the reorder point. When stock on hand plus open orders reaches or falls below that point, the app suggests an economic order quantity or a multiple of it.
+- **Cost comparison.** The baseline uses the previous 28 days of demand, three days of buffer and a two-week order. The first test window supplies error estimates. The final three windows simulate holding costs, ordering costs and margins lost on unmet demand over 84 days.
 
-The forecast uses four 28-day evaluation windows. Future promotion and holiday flags default to zero. The simulation assumes fixed lead times and lost sales. Its results are estimates, not realized savings.
+Forecasts assume no planned future promotions or holidays. The simulation assumes fixed lead times and uses historical sales as a proxy for demand. Past stockouts can hide demand. Model selection uses the same backtest windows as the policy comparison, so validate on a fresh period before acting on the estimated savings.
+
+## Troubleshooting
+
+| Symptom | What to check |
+|---|---|
+| Missing product IDs | Match the same numeric IDs in sales, stock and products. Include every product on the last stock date. |
+| Duplicate or missing dates | Aggregate transactions to one row per product per date. Distinguish missing records from genuine zero sales before filling gaps. |
+| A model is missing | LightGBM needs positive training demand. Only models with all four test periods and a future forecast are compared. |
+| Sales history alone will not run | Supply supplier lead times, product costs and current inventory using the separate templates. These values are needed for the purchase plan. |
 
 ## Command line
 
-For the optional command line workflow, place the three separate CSVs with template headers in inputs and run
+Run the full pipeline on the included example or replace the folder with your own three named CSVs.
 
-    python src/run_pipeline.py inputs --weekly-only --output powerbi/data
-    python -m pytest tests
+```bash
+python src/run_pipeline.py example --output outputs
+python -m pip install pytest
+python -m pytest -q
+```
 
-Remove --weekly-only to compare forecasting models. Use a separate output directory for each dataset. The optional --database flag replaces matching database tables in SQLite or the configured DATABASE_URL. The upload screen keeps results in session memory and does not write database tables.
+Add `--weekly-only` for the [weekly benchmark](example/README.md). Use a separate output folder for each dataset.
+
+### Database export
+
+The optional `--database` flag **replaces tables with matching names**. Use a dedicated database. The default is SQLite at `data/inventory.db`. For MySQL, configure `DATABASE_URL` in the environment before running the pipeline. Keep credentials out of source control. The browser uploader processes results in session memory and does not invoke this database export.

@@ -1,6 +1,6 @@
 # Open the retail report
 
-First [prepare your own data](../README.md) and extract the results ZIP. The report starts without imported rows.
+The web dashboard works independently. To use the four-page Desktop report, upload the [sample ZIP](../example/retail-upload.zip) or your own files to the [live app](https://demand-inventory-optimizer-tzxe4cudinbdcwgwj57dcw.streamlit.app/). Select **Optional · Download all CSVs** at the bottom and extract the resulting inventory-report.zip into a new directory. Use the results ZIP here. The three raw input files alone do not contain forecasts or simulation results.
 
 1. Download and extract the entire repository to a short local path, for example C:\Retail. Keep the report and semantic model folders together.
 2. Open **powerbi/Retail.pbip** in Power BI Desktop. If your version shows a Power BI Project preview setting, enable it and restart Desktop.

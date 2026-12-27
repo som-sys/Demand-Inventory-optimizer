@@ -12,3 +12,4 @@ __pycache__/
 /inputs/
 *.db
 *.zip
+!/example/retail-upload.zip
