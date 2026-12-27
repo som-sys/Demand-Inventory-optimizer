@@ -17,7 +17,6 @@ def load_tables(tables: dict):
                 if pd.api.types.is_datetime64_any_dtype(df[c]):
                     df[c] = df[c].dt.strftime("%Y-%m-%d")
             df.to_sql(name, conn, if_exists="replace", index=False, chunksize=5000)
-    # helpful indexes (ignored if they already exist / unsupported)
     with eng.begin() as conn:
         for stmt in ["CREATE INDEX idx_sales_pid ON sales_daily(product_id)",
                      "CREATE INDEX idx_fc_pid ON forecasts(product_id)"]:

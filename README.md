@@ -1,6 +1,8 @@
-# Demand forecasting and inventory planning with Power BI
+# When should a retailer reorder?
 
-Upload your own retail data to explore demand, decide when to reorder, and compare inventory costs. The project starts empty. No example sales, stock levels or precomputed results are loaded.
+Ordering early ties up cash. Waiting too long can mean losing sales. I built this project to compare those costs using daily sales, product details and a snapshot of current stock.
+
+The Streamlit app prepares files for Power BI using a weekly forecast. The [command-line workflow](#command-line) also lets you compare forecasting models. Both start with your own data.
 
 ## Start locally
 
@@ -10,7 +12,7 @@ From the project directory run
     python -m streamlit run app/streamlit_app.py
 
 1. Drop one or more CSV, XLS, XLSX or ZIP files into the same uploader. Mix formats or use a single workbook with several sheets. Start with the [combined CSV](templates/combined.csv) or [separate templates](templates) if needed.
-2. Review the detected columns. Use the dropdowns to correct matches, ignore extra columns or skip unrelated sheets. Choose **Prepare Power BI files**. The web app uses the weekly baseline and only prepares data. Power BI is the sole dashboard.
+2. Review the detected columns. Use the dropdowns to correct matches, ignore extra columns or skip unrelated sheets. Choose **Prepare Power BI files**.
 3. Download the results ZIP and extract it into a dedicated folder for this dataset.
 4. Open [Retail.pbip](powerbi/Retail.pbip) in Power BI Desktop. [Set DataFolder and refresh](powerbi/POWERBI_GUIDE.md) to populate the four report pages.
 

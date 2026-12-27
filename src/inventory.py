@@ -8,19 +8,17 @@ from scipy.stats import norm
 from config import SERVICE_LEVELS, DEFAULT_SERVICE_LEVEL, SEED
 
 
-# ----------------------------------------------------------- core formulas
-def safety_stock(z, sigma_daily, lead_time):      # Z * sigma_d * sqrt(L)
+def safety_stock(z, sigma_daily, lead_time):
     return z * sigma_daily * math.sqrt(lead_time)
 
-def reorder_point(d, lead_time, ss):              # d*L + SS
+def reorder_point(d, lead_time, ss):
     return d * lead_time + ss
 
-def eoq(annual_demand, order_cost, unit_cost, holding_rate):   # sqrt(2DS/H)
+def eoq(annual_demand, order_cost, unit_cost, holding_rate):
     h = unit_cost * holding_rate
     return math.sqrt(2 * annual_demand * order_cost / h) if annual_demand > 0 else 1.0
 
 
-# ----------------------------------------------------------- stock snapshot
 def build_recommendations(forecast, sigma, products, snapshot, service_level=DEFAULT_SERVICE_LEVEL):
     z = norm.ppf(service_level)
     d = forecast.groupby("product_id").forecast.mean().rename("avg_daily_forecast")
@@ -47,7 +45,6 @@ def build_recommendations(forecast, sigma, products, snapshot, service_level=DEF
     return r[cols].round(2)
 
 
-# ----------------------------------------------------------- simulation
 def _simulate(demand, L, rop, q, init_on_hand):
     """(s,Q) policy, lost sales, deterministic lead time. rop/q are per-day arrays."""
     n = len(demand)

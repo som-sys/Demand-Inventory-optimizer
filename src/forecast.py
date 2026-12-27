@@ -22,7 +22,6 @@ FEATURES = ["product_id", "category_code", "dow", "dom", "month", "doy", "weekof
             "sdow4", "roll_mean_7", "roll_mean_28", "roll_std_28"]
 
 
-# ---------------------------------------------------------------- features
 def make_features(sales: pd.DataFrame, products: pd.DataFrame, horizon: int = HORIZON) -> pd.DataFrame:
     """Append `horizon` future rows per product and build leakage-safe features."""
     sales = sales.copy()
@@ -54,7 +53,6 @@ def make_features(sales: pd.DataFrame, products: pd.DataFrame, horizon: int = HO
     return df
 
 
-# ---------------------------------------------------------------- metrics
 def metrics(actual, fc) -> dict:
     a, f = np.asarray(actual, float), np.asarray(fc, float)
     nz = a > 0
@@ -66,7 +64,6 @@ def metrics(actual, fc) -> dict:
     )
 
 
-# ---------------------------------------------------------------- models
 def fit_predict_lgbm(df, train_end, test_mask):
     import lightgbm as lgb
     tr = df[(df.date <= train_end) & df.units_sold.notna() & df.lag_28.notna()]
@@ -94,18 +91,15 @@ def predict_all(df, origin, test_dates, products_ids):
     mask = df.date.isin(test_dates)
     base = df.loc[mask, ["date", "product_id"]].copy()
     out = []
-    # 1) seasonal naive
     out.append(base.assign(model="snaive_wk", forecast=df.loc[mask, "sdow4"].fillna(0).values))
     if df.attrs.get("weekly_only"):
         return out[0]
-    # 2) ETS per product
     parts = []
     for pid in products_ids:
         hist = df[(df.product_id == pid) & (df.date <= origin)].set_index("date")["units_sold"]
         fc = ets_forecast(hist, len(test_dates))
         parts.append(pd.DataFrame({"date": test_dates, "product_id": pid, "forecast": fc}))
     out.append(pd.concat(parts).assign(model="ets"))
-    # 3) LightGBM
     if df.loc[df.date.le(origin) & df.lag_28.notna(), "units_sold"].sum() == 0:
         return pd.concat(out, ignore_index=True)
     lg, _ = fit_predict_lgbm(df, origin, mask)
@@ -113,7 +107,6 @@ def predict_all(df, origin, test_dates, products_ids):
     return pd.concat(out, ignore_index=True)
 
 
-# ---------------------------------------------------------------- backtest + final
 def run_backtest(df, products, horizon=HORIZON, folds=BACKTEST_FOLDS):
     last_actual = df.loc[df.units_sold.notna(), "date"].max()
     res = []
