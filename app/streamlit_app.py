@@ -12,6 +12,7 @@ import inventory as I
 
 from inputs import NAMES, TEMPLATES
 from run_pipeline import analyze
+from uploads import unpack
 from io import BytesIO
 from zipfile import ZipFile, ZIP_DEFLATED
 
@@ -24,18 +25,30 @@ def clear():
     st.session_state.pop("results", None)
 
 
+mode = st.radio("How is your data stored?", ["One CSV or ZIP", "Three separate CSVs"],
+                horizontal=True, on_change=clear)
 files = {}
-for col, name in zip(st.columns(3), NAMES):
-    with col:
-        st.download_button("Blank " + name, (TEMPLATES / (name + ".csv")).read_bytes(),
-                           name + ".csv", "text/csv")
-        files[name] = st.file_uploader(name, type="csv", on_change=clear)
+if mode == "One CSV or ZIP":
+    st.download_button("Download combined template", (TEMPLATES / "combined.csv").read_bytes(),
+                       "combined.csv", "text/csv")
+    st.caption("One row per product per day. Repeat product details. Stock comes from the latest date. A ZIP can also contain separate CSVs with any filenames. Limit 50 MiB uncompressed.")
+    upload = st.file_uploader("Combined CSV or ZIP archive", type=["csv", "zip"], on_change=clear)
+    ready = upload is not None
+else:
+    for col, name in zip(st.columns(3), NAMES):
+        with col:
+            st.download_button("Blank " + name, (TEMPLATES / (name + ".csv")).read_bytes(),
+                               name + ".csv", "text/csv")
+            files[name] = st.file_uploader(name, type="csv", on_change=clear)
+    ready = all(f is not None for f in files.values())
 weekly = st.checkbox("Quick run • weekly averages only", value=True, on_change=clear)
-if st.button("Prepare Power BI data", type="primary", disabled=any(f is None for f in files.values())):
+if st.button("Prepare Power BI data", type="primary", disabled=not ready):
     clear()
     try:
         with st.spinner("Checking inputs and forecasting demand…"):
-            st.session_state.results = analyze({k: BytesIO(v.getvalue()) for k,v in files.items()}, weekly)
+            streams = (unpack(upload.name, upload.getvalue()) if mode == "One CSV or ZIP"
+                       else {k: BytesIO(v.getvalue()) for k, v in files.items()})
+            st.session_state.results = analyze(streams, weekly)
     except (ValueError, ImportError) as exc:
         st.error(str(exc))
 if "results" not in st.session_state:
