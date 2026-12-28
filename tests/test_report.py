@@ -1,4 +1,4 @@
-"""Check the report bindings and saved retail data without Power BI or Python packages."""
+"""Check the report bindings and saved retail data without Power BI Desktop."""
 import csv
 import json
 import unittest
@@ -46,6 +46,34 @@ class ReportTests(unittest.TestCase):
         files["inventory_snapshot"] = dataset(3)["inventory_snapshot"]
         with self.assertRaisesRegex(ValueError, "IDs"):
             analyze(files, weekly_only=True)
+
+    def test_power_query_types(self):
+        model = json.loads((ROOT / "Retail.SemanticModel/model.bim").read_text())["model"]
+        self.assertEqual(model["defaultPowerBIDataSourceVersion"], "powerBI_V3")
+        types = {"dateTime": "type datetime", "int64": "Int64.Type",
+                 "double": "type number", "string": "type text"}
+        for table in model["tables"]:
+            query = " ".join(table["partitions"][0]["source"]["expression"])
+            for column in table["columns"]:
+                pair = '{"%s", %s}' % (column["sourceColumn"], types[column["dataType"]])
+                self.assertIn(pair, query, table["name"])
+
+    def test_page_layout(self):
+        root = ROOT / "Retail.Report/definition/pages"
+        pages = json.loads((root / "pages.json").read_text())["pageOrder"]
+        self.assertEqual(len(set(pages)), 4)
+        for name in pages:
+            page = json.loads((root / name / "page.json").read_text())
+            boxes = []
+            for visual in (root / name).glob("visuals/*/visual.json"):
+                pos = json.loads(visual.read_text(encoding="utf8"))["position"]
+                x, y, w, h = (pos[k] for k in ("x", "y", "width", "height"))
+                self.assertTrue(0 <= x < x+w <= page["width"], visual)
+                self.assertTrue(0 <= y < y+h <= page["height"], visual)
+                for a, b, right, bottom in boxes:
+                    self.assertTrue(x+w <= a or y+h <= b or x >= right or y >= bottom, visual)
+                boxes.append((x, y, x+w, y+h))
+            self.assertTrue(boxes, page["displayName"])
 
     def test_bindings_and_keys(self):
         model = json.loads((ROOT / "Retail.SemanticModel/model.bim").read_text())["model"]

@@ -36,6 +36,16 @@ The model choice was close. The bigger question was whether holding less stock w
 
 The **17.0% reduction** is a simulation result. The sample assumes fixed supplier lead times and treats unmet demand as lost sales. The [weekly-only benchmark](example/README.md) uses a different forecast and reports 17.7%. Model fitting and library versions can also change the numbers.
 
+## Power BI Desktop
+
+I checked all four pages in Desktop using the same synthetic sales history. The report shows 3,043 forecast units and **16.99% simulated savings**, which the web app rounds to 17.0%.
+
+[Executive overview](docs/screenshots/desktop-overview.jpg) · [Demand analysis](docs/screenshots/desktop-demand.jpg) · [Inventory actions](docs/screenshots/desktop-inventory.jpg) · [Cost and service](docs/screenshots/desktop-cost.jpg)
+
+![Power BI Desktop showing the 28-day forecast, actual and predicted demand, and errors for three models](docs/screenshots/desktop-demand.jpg)
+
+[Open the setup guide](powerbi/POWERBI_GUIDE.md) to refresh the report with your own data.
+
 ## Run locally
 
 Use Python 3.12, the version used in [continuous integration](.github/workflows/tests.yml). From the repository root, activate a virtual environment and run

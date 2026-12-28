@@ -1,6 +1,6 @@
 {
   "name": "Retail",
-  "compatibilityLevel": 1567,
+  "compatibilityLevel": 1601,
   "model": {
     "culture": "en-US",
     "tables": [
@@ -282,7 +282,7 @@
                 "let",
                 "    Raw = Csv.Document(File.Contents(DataFolder & \"\\backtest_predictions.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
                 "    Headers = Table.PromoteHeaders(Raw, [PromoteAllScalars=true]),",
-                "    Typed = Table.TransformColumnTypes(Headers, {{\"date\", type datetime}, {\"product_id\", Int64.Type}, {\"model\", type text}, {\"forecast\", type number}, {\"actual\", type number}, {\"fold\", Int64.Type}}, \"en-US\")",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"date\", type datetime}, {\"product_id\", Int64.Type}, {\"model\", type text}, {\"forecast\", type number}, {\"actual\", type number}, {\"fold\", Int64.Type}, {\"selected_model\", Int64.Type}}, \"en-US\")",
                 "in",
                 "    Typed"
               ]
@@ -609,7 +609,7 @@
           },
           {
             "name": "Savings at 95%",
-            "expression": "1 - DIVIDE(CALCULATE([Total cost], simulation_results[policy] = \"optimized_0.950\"), [Baseline cost], 1)",
+            "expression": "VAR OptCost = CALCULATE([Total cost], simulation_results[policy] = \"optimized_0.950\") RETURN IF(NOT ISBLANK(OptCost), DIVIDE([Baseline cost] - OptCost, [Baseline cost]))",
             "formatString": "0.00%"
           }
         ]
@@ -657,6 +657,14 @@
         "name": "DataFolder",
         "kind": "m",
         "expression": "\"C:\\Retail\\powerbi\\data\" meta [IsParameterQuery=true, Type=\"Text\", IsParameterQueryRequired=true]"
+      }
+    ],
+    "defaultPowerBIDataSourceVersion": "powerBI_V3",
+    "sourceQueryCulture": "en-US",
+    "annotations": [
+      {
+        "name": "__PBI_TimeIntelligenceEnabled",
+        "value": "0"
       }
     ]
   }

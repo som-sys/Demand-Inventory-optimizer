@@ -8,7 +8,20 @@ The web dashboard works independently. To use the four-page Desktop report, uplo
 4. Apply the change and select **Refresh**. If prompted for file access, check that the path points to your local CSV folder. Blank visuals before the first refresh are expected.
 5. Check the reorder count against inventory_recommendations.csv. Filter Inventory actions to a product you recognize and verify its stock quantity. Clear the filter before comparing the full portfolio.
 
-The project contains editable definitions. Desktop rendering and query execution still need a local check. If you open the project from a long Downloads path and see a path error, move the whole repository to a shorter folder.
+If Desktop shows a pending query banner, choose **Apply changes**. When saving, choose **Don't upgrade** if offered the optional TMDL conversion to retain the repository's model.bim format. If you open the project from a long Downloads path and see a path error, move the whole repository to a shorter folder.
+
+## Verified in Power BI Desktop
+
+I refreshed six tables and checked all 21 visuals in Power BI Desktop 2.161.851.0 on Windows. These screenshots use the web app’s full model comparison on the synthetic sample. The GitHub project leaves out the local cache, so set DataFolder and refresh before comparing your numbers.
+
+| Page | What to check |
+|---|---|
+| [Executive overview](../docs/screenshots/desktop-overview.jpg) | Three products need an order and one is healthy. Desktop rounds the stock value of 45,600 to 46K. |
+| [Demand analysis](../docs/screenshots/desktop-demand.jpg) | The four products have a combined 28-day forecast of 3,043 units. Holt-Winters (ets) has the lowest error. |
+| [Inventory actions](../docs/screenshots/desktop-inventory.jpg) | Suggested quantities are 476 for Chai, 475 for Cocoa, 485 for Coffee and zero for Tea. |
+| [Cost and service](../docs/screenshots/desktop-cost.jpg) | The 95% policy costs 7,030.34 versus 8,469.14 for the baseline. The savings card shows 16.99%. |
+
+The sample contains only one category, Drinks. A single revenue bar is expected. The browser rounds savings to 17.0%.
 
 ## How the model works
 
