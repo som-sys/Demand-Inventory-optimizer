@@ -96,7 +96,9 @@ with st.container(border=True):
     files = st.file_uploader("Sales, products and stock", type=["csv", "xlsx", "xls", "zip"],
                              accept_multiple_files=True, max_upload_size=50, on_change=reset,
                              label_visibility="collapsed")
-    show_step(2 if files else 1)
+    sample = not files and "results" not in st.session_state and st.button(
+        "Try sample data", type="primary", key="sample")
+    show_step(2 if files or sample else 1)
     st.caption("Up to 30 tables and 50 MiB total after extraction. Include at least 161 days of daily sales.")
     with st.expander("File requirements and blank CSV template", icon=":material/help_outline:"):
         st.write("Use matching numeric product IDs and one row per product per day, including days without sales. Use YYYY-MM-DD or Excel dates. For dated stock, the latest day is used.")
@@ -108,7 +110,9 @@ with st.container(border=True):
 preview = st.container()
 corrections = st.empty()
 mapped = []
-if files and "results" not in st.session_state:
+if sample:
+    mapped = read_tables([("retail-upload.zip", (ROOT / "example/retail-upload.zip").read_bytes())])
+elif files and "results" not in st.session_state:
     try:
         if "tables" not in st.session_state:
             st.session_state.tables = read_tables([(f.name, f.getvalue()) for f in files])
@@ -139,6 +143,8 @@ elif files and not mapped and "results" not in st.session_state:
 if "results" in st.session_state:
     from dashboard import render
     show_step(3)
+    if not files:
+        st.caption("Showing synthetic sample data for four products. Upload your own files above to replace it.")
     with preview:
         render(st.session_state.results)
     st.download_button("Optional · Download all CSVs", st.session_state.export,

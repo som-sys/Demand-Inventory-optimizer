@@ -43,7 +43,12 @@ def validate():
     results = F.summarize(test)[0].merge(scores[['model','WAPE']].rename(
         columns={'WAPE':'selection_WAPE'}),on='model')
     results['selected'] = results.model == winner
-    print(panel.shape, panel.date.iloc[-112],panel.date.iloc[-84],winner)
+    chosen = test.loc[test.model == winner].copy()
+    chosen["absolute_error"] = (chosen.forecast - chosen.actual).abs()
+    errors = chosen.groupby("product_id").absolute_error.sum()
+    errors.index = panel.columns[1:][errors.index - 1]
+    print("Largest shares of absolute error (%)")
+    print((100 * errors / errors.sum()).nlargest(3).round(2))
     print(results)
     return results
 

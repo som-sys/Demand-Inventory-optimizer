@@ -21,3 +21,13 @@ def test_demo_matches_example():
         assert sorted(demo.namelist()) == sorted(p.name for p in folder.glob("*.csv"))
         for name in demo.namelist():
             assert demo.read(name).decode().splitlines() == (folder / name).read_text().splitlines()
+
+
+def test_one_click_sample():
+    from streamlit.testing.v1 import AppTest
+    app = AppTest.from_file(str(ROOT / "app/streamlit_app.py"), default_timeout=60).run()
+    app.button(key="sample").click().run()
+    assert not app.exception and not app.error and not app.warning
+    assert app.session_state["results"]["forecasts"].forecast.sum().round(1) == 3093.1
+    app.run()
+    assert not app.exception and app.session_state["export"]

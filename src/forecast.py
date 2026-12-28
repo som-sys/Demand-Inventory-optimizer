@@ -68,7 +68,8 @@ def fit_predict_lgbm(df, train_end, test_mask):
     import lightgbm as lgb
     tr = df[(df.date <= train_end) & df.units_sold.notna() & df.lag_28.notna()]
     model = lgb.LGBMRegressor(
-        objective="poisson", n_estimators=400, learning_rate=0.05, num_leaves=31,
+        # Tweedie allows zero sales and a long right tail for bulk purchases.
+        objective="tweedie", tweedie_variance_power=1.5, n_estimators=150, learning_rate=0.05, num_leaves=15,
         subsample=0.8, subsample_freq=1, colsample_bytree=0.8, min_child_samples=20,
         random_state=SEED, verbose=-1, n_jobs=1, deterministic=True, force_col_wise=True)
     model.fit(tr[FEATURES], tr["units_sold"], categorical_feature=["product_id", "category_code"])

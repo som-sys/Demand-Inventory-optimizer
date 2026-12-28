@@ -6,7 +6,7 @@ A shop has 90 packs of tea left. Its supplier takes four days to deliver. Should
 
 I built this dashboard to see how much that decision depends on the risk a shop is willing to take. It compares demand forecasts, calculates a reorder point for each product and shows what different stocking policies would have cost against past sales.
 
-At a 95% service target the sample shop can wait. Its reorder point is 87.08 packs. Three other products are due for an order.
+At a 95% service target, order today. The shop has 90 packs and the reorder point is 90.61. Open the dashboard and click **Try sample data** to see the purchase list for all four products.
 
 ## How well does it forecast?
 
@@ -14,16 +14,20 @@ The first 28-day window selects one model for the shop. I then refit it before e
 
 | Sales history | Weekly average | Damped Holt-Winters | LightGBM |
 |---|---:|---:|---:|
-| [Synthetic shop](example/README.md) | **9.96%** | 10.34% | 10.18% |
-| [UCI Online Retail](validation/README.md) | 85.32% | 119.02% | **77.79%** |
+| [Synthetic shop](example/README.md) | **9.96%** | 10.34% | 10.02% |
+| [UCI Online Retail](validation/README.md) | 85.32% | 119.02% | **76.40%** |
 
-LightGBM improved on the weekly average by 7.53 percentage points on real sales, but it still underpredicted total sales by about 20%. I would review large orders manually before using these forecasts for purchasing.
+LightGBM improved on the weekly average by 8.92 percentage points on real sales, but it still underpredicted total sales by about 24%. I would review large orders manually before using these forecasts for purchasing.
 
 ## What happened to inventory?
 
-In the synthetic shop, the weekly forecast at a 95% target reduced simulated cost from 8,469.14 to 6,966.58 (17.7%). Both policies filled all units requested. UCI has no inventory or supplier records to verify these savings.
+For the synthetic shop, LightGBM won the selection window (10.31% versus 10.43% WAPE). The weekly average did slightly better on the later dates. I kept the original decision so the simulation reflects what the buyer knew at the time.
 
-![Simulated inventory and cost comparison](results.png)
+At a 95% target the LightGBM plan reduced simulated cost from 8,469.14 to 7,128.21 (15.83%). Both policies filled all units requested. UCI has no inventory or supplier records to verify these savings.
+
+![Power BI cost comparison at four service targets](docs/screenshots/desktop-cost.jpg)
+
+The [weekly-only benchmark](example/README.md) saved 17.7% on the same dates. In this case the simpler approach was cheaper.
 
 ## Reproduce the results
 

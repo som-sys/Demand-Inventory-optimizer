@@ -64,3 +64,5 @@ Add `--weekly-only` for the [weekly benchmark](example/README.md). Use a separat
 ### Database export
 
 The optional `--database` flag **replaces tables with matching names**. Use a dedicated database. The default is SQLite at `data/inventory.db`. For MySQL, configure `DATABASE_URL` in the environment before running the pipeline. Keep credentials out of source control. The browser uploader processes results in session memory and does not invoke this database export.
+
+The [analysis queries](sql/analysis_queries.sql) use SQLite or MySQL 8+ window functions. Monthly trends compare revenue per observed day so partial months are comparable. The last query ranks products by their contribution to total absolute forecast error.

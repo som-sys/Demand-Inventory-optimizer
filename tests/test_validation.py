@@ -1,5 +1,7 @@
 from pathlib import Path
 import sys
+import sqlite3
+from contextlib import closing
 
 import pandas as pd
 import pytest
@@ -39,15 +41,28 @@ def test_unit_weighted_fill():
 
 def test_sample_decision_and_holdout():
     result = analyze({n: ROOT/'example'/f'{n}.csv' for n in NAMES})
-    assert result['run_details'].selected.item() == 'snaive_wk'
+    assert result['run_details'].selected.item() == 'lightgbm'
     assert result['backtest_predictions'].date.nunique() == 84
     assert set(result['backtest_predictions'].fold) == {1,2,3}
-    assert result['forecasts'].forecast.sum() == pytest.approx(3014.5)
-    assert result['impact_summary'].optimized_total_cost.item() == pytest.approx(6966.58)
+    assert result['forecasts'].forecast.sum() == pytest.approx(3093.1)
+    assert result['impact_summary'].optimized_total_cost.item() == pytest.approx(7128.21)
     tea = result['inventory_recommendations'].set_index('product_id').loc[1]
-    assert tea.reorder_point == 87.08 and tea.status == 'Healthy'
-    expected = {'lightgbm':10.178475, 'ets':10.343287, 'snaive_wk':9.957222}
+    assert tea.reorder_point == 90.61 and tea.status == 'Reorder now'
+    expected = {'lightgbm':10.015183, 'ets':10.343287, 'snaive_wk':9.957222}
     assert result['model_metrics'].set_index('model').WAPE.to_dict() == pytest.approx(expected, abs=.01)
+
+
+    with closing(sqlite3.connect(":memory:")) as db:
+        for name in ("products", "sales_daily", "inventory_recommendations",
+                     "backtest_predictions", "service_level_tradeoff"):
+            result[name].to_sql(name, db, index=False)
+        sql = (ROOT / "sql/analysis_queries.sql").read_text(encoding="utf8")
+        reports = [pd.read_sql_query(q, db) for q in sql.split(";") if q.strip()]
+        assert len(reports) == 6
+        assert reports[2].observed_days.sum() == 280
+        assert pd.isna(reports[2].change_pct.iloc[0])
+        assert reports[5].error_share_pct.sum() == pytest.approx(100, abs=.02)
+        assert reports[5].missed_units.is_monotonic_decreasing
 
 
 def test_real_data_reproduction():

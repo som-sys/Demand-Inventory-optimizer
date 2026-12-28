@@ -1,6 +1,6 @@
 # Open the retail report
 
-The web dashboard works independently. To use the four-page Desktop report, upload the [sample ZIP](../example/retail-upload.zip) or your own files to the [live app](https://demand-inventory-optimizer-tzxe4cudinbdcwgwj57dcw.streamlit.app/). Select **Optional · Download all CSVs** at the bottom and extract the resulting inventory-report.zip into a new directory. Use the results ZIP here. The three raw input files alone do not contain forecasts or simulation results.
+The web dashboard works independently. To use the four-page Desktop report, choose **Try sample data** or upload your own files to the [live app](https://demand-inventory-optimizer-tzxe4cudinbdcwgwj57dcw.streamlit.app/). Select **Optional · Download all CSVs** at the bottom and extract the resulting inventory-report.zip into a new directory. Use the results ZIP here. The three raw input files alone do not contain forecasts or simulation results.
 
 1. Download and extract the entire repository to a short local path, for example C:\Retail. Keep the report and semantic model folders together.
 2. Open **powerbi/Retail.pbip** in Power BI Desktop. If your version shows a Power BI Project preview setting, enable it and restart Desktop.
@@ -12,18 +12,16 @@ If Desktop shows a pending query banner, choose **Apply changes**. When saving, 
 
 ## Verified in Power BI Desktop
 
-The screenshots below show a previous version. The current sample selects the weekly average and forecasts 3,014.5 units. Unit fill weights each unit equally, while product fill weights each active product equally. Refresh with fresh exports to see the current results.
-
-For the earlier version I refreshed six tables and checked all 21 visuals in Power BI Desktop 2.161.851.0 on Windows. These screenshots use the web app’s full model comparison on the synthetic sample. The GitHub project leaves out the local cache, so set DataFolder and refresh before comparing your numbers.
+These screenshots use the four-product sample at a 95% service target. Refresh the model after setting DataFolder because the repository excludes the local Desktop cache.
 
 | Page | What to check |
 |---|---|
-| [Executive overview](../docs/screenshots/desktop-overview.jpg) | Three products need an order and one is healthy. Desktop rounds the stock value of 45,600 to 46K. |
-| [Demand analysis](../docs/screenshots/desktop-demand.jpg) | The four products have a combined 28-day forecast of 3,043 units. Holt-Winters (ets) has the lowest error. |
-| [Inventory actions](../docs/screenshots/desktop-inventory.jpg) | Suggested quantities are 476 for Chai, 475 for Cocoa, 485 for Coffee and zero for Tea. |
-| [Cost and service](../docs/screenshots/desktop-cost.jpg) | The 95% policy costs 7,030.34 versus 8,469.14 for the baseline. The savings card shows 16.99%. |
+| [Executive overview](../docs/screenshots/desktop-overview.jpg) | All four products need an order. Stock at cost rounds to 46K. |
+| [Demand analysis](../docs/screenshots/desktop-demand.jpg) | LightGBM forecasts 3,093 units. The weekly average had slightly lower error after selection. |
+| [Inventory actions](../docs/screenshots/desktop-inventory.jpg) | Suggested orders are 479 Chai, 485 Cocoa, 480 Coffee and 468 Tea. |
+| [Cost and service](../docs/screenshots/desktop-cost.jpg) | Simulated cost falls from 8,469.14 to 7,128.21, saving 15.83%. |
 
-The sample contains only one category, Drinks. A single revenue bar is expected. The browser rounds savings to 17.0%.
+The sample has one category, Drinks. Unit fill weights each unit equally. Product fill weights each product with demand equally.
 
 ## How the model works
 
