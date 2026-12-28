@@ -6,7 +6,27 @@ A shop has 90 packs of tea left. Its supplier takes four days to deliver. Should
 
 The answer depends on how much risk the shop is willing to take. The dashboard uses past sales to estimate how much tea will sell before the next delivery, then adds a buffer for busier days.
 
-With a 95% service target, the answer is **yes, order today**. Those 90 packs put the shop just below its reorder point of 90.61. Choose **Try sample data** in the dashboard to see what the shop should order for all four products.
+With a 95% service target, the answer is **yes, order today**. Those 90 packs put the shop just below its reorder point of about 90.6. Choose **Try sample data** in the dashboard to see what the shop should order for all four products.
+
+## Dashboard and input files
+
+The public dashboard accepts a CSV, workbook or ZIP and offers the built-in four-product shop. The example consists of three linked synthetic tables:
+
+| File | Role |
+|---|---|
+| [sales_daily.csv](example/sales_daily.csv) | 280 days of product-level sales |
+| [products.csv](example/products.csv) | Product, supplier, price and cost parameters |
+| [inventory_snapshot.csv](example/inventory_snapshot.csv) | Current stock and incoming stock |
+
+Use the [sample ZIP](example/retail-upload.zip) to load all three tables together. After processing, filter by category and product, explore the 28-day forecast, adjust the service target and download the Excel report.
+
+![Current public Streamlit dashboard and demand forecast](assets/screenshots/live-demand-forecast.jpg)
+
+![Current inventory recommendations in the local app](assets/screenshots/inventory-actions.png)
+
+![Current cost and service policy comparison in the local app](assets/screenshots/policy-comparison.png)
+
+The first screenshot is from the live public application, and the remaining two show the current running local application using the same included synthetic data. The older screenshots remain in the repository for historical reference.
 
 ## How well does it forecast?
 
