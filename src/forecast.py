@@ -73,7 +73,7 @@ def fit_predict_lgbm(df, train_end, test_mask):
         subsample=0.8, subsample_freq=1, colsample_bytree=0.8, min_child_samples=20,
         random_state=SEED, verbose=-1, n_jobs=1, deterministic=True, force_col_wise=True)
     model.fit(tr[FEATURES], tr["units_sold"], categorical_feature=["product_id", "category_code"])
-    # Backtests must make the same assumptions as deployment.
+    # Hide promotions and holidays we wouldn’t know about when placing an order.
     inputs = df.loc[test_mask, FEATURES].copy()
     inputs[["promo_flag", "holiday_flag"]] = 0
     return np.clip(model.predict(inputs), 0, None), model
@@ -81,7 +81,7 @@ def fit_predict_lgbm(df, train_end, test_mask):
 
 def ets_forecast(series: pd.Series, steps: int) -> np.ndarray:
     y = series.astype(float).values[-365:]
-    # One fixed specification on every platform, including minimal cloud builds.
+    # Keep the smoothing coefficients identical on every platform.
     level, trend = y[:7].mean(), 0.0
     season = y[:7] - level
     for i in range(7, len(y)):
@@ -129,7 +129,7 @@ def run_backtest(df, products, horizon=HORIZON, folds=BACKTEST_FOLDS):
         p["fold"] = k
         res.append(p)
         print(f"  fold {k}: origin {origin.date()}  ->  {test_dates[0].date()}..{test_dates[-1].date()}")
-    # Models without training signal on the first origin cannot enter later.
+    # Only compare models that could make a forecast on the first test date.
     eligible = set(res[0].model)
     if any(not eligible.issubset(set(frame.model)) for frame in res):
         raise ValueError("A validation model is missing from a later forecast.")

@@ -1,12 +1,12 @@
 # Open the retail report
 
-The web dashboard works independently. To use the four-page Desktop report, choose **Try sample data** or upload your own files to the [live app](https://demand-inventory-optimizer-tzxe4cudinbdcwgwj57dcw.streamlit.app/). Select **Optional · Download all CSVs** at the bottom and extract the resulting inventory-report.zip into a new directory. Use the results ZIP here. The three raw input files alone do not contain forecasts or simulation results.
+You can use the web dashboard without Power BI. For the four-page Desktop report, choose **Try sample data** or upload your own files to the [live app](https://demand-inventory-optimizer-tzxe4cudinbdcwgwj57dcw.streamlit.app/). Scroll to **Optional · Download all CSVs** and extract inventory-report.zip into a new folder. Power BI needs the forecasts and simulation results in this download. The three original input files only contain the shop’s records.
 
 1. Download and extract the entire repository to a short local path, for example C:\Retail. Keep the report and semantic model folders together.
 2. Open **powerbi/Retail.pbip** in Power BI Desktop. If your version shows a Power BI Project preview setting, enable it and restart Desktop.
 3. Choose **Home → Transform data → Edit parameters**. Set **DataFolder** to the full path to your extracted results directory, without a trailing backslash. The default is C:\Retail\powerbi\data.
-4. Apply the change and select **Refresh**. If prompted for file access, check that the path points to your local CSV folder. Blank visuals before the first refresh are expected.
-5. Check the reorder count against inventory_recommendations.csv. Filter Inventory actions to a product you recognize and verify its stock quantity. Clear the filter before comparing the full portfolio.
+4. Apply the change and select **Refresh**. If prompted for file access, check that the path points to your local CSV folder. It’s normal for charts to be blank until the first refresh.
+5. Check the reorder count against inventory_recommendations.csv. On Inventory actions, pick a product you know and check its stock count. Clear the filter to see the whole shop again.
 
 If Desktop shows a pending query banner, choose **Apply changes**. When saving, choose **Don't upgrade** if offered the optional TMDL conversion to retain the repository's model.bim format. If you open the project from a long Downloads path and see a path error, move the whole repository to a shorter folder.
 
@@ -21,7 +21,7 @@ These screenshots use the four-product sample at a 95% service target. Refresh t
 | [Inventory actions](../docs/screenshots/desktop-inventory.jpg) | Suggested orders are 479 Chai, 485 Cocoa, 480 Coffee and 468 Tea. |
 | [Cost and service](../docs/screenshots/desktop-cost.jpg) | Simulated cost falls from 8,469.14 to 7,128.21, saving 15.83%. |
 
-The sample has one category, Drinks. Unit fill weights each unit equally. Product fill weights each product with demand equally.
+All four products are drinks, so the category chart has just one bar. Unit fill gives each unit the same weight. Product fill gives each product with demand the same weight, whether it sold one pack or a thousand.
 
 ## How the model works
 
@@ -36,7 +36,7 @@ The products table filters five tables through product_id. Each relationship run
 | inventory_recommendations | A product in the current snapshot | Stock value, coverage and purchase quantities |
 | simulation_results | A product under one policy | Costs, fulfillment and shortage days |
 
-The other CSV files are summaries for cross-checking. Loading them into the same visuals could double-count totals. The data model contains the Power Query imports and all DAX measures in [model.bim](Retail.SemanticModel/model.bim).
+Use the remaining CSVs to check your totals. Adding those summaries to the same charts can count sales twice. The data model contains the Power Query imports and all DAX measures in [model.bim](Retail.SemanticModel/model.bim).
 
 ## Reading the measures
 
@@ -61,4 +61,4 @@ SUMX(
 )
 ~~~
 
-The slider changes this measure only. The simulation and purchase list remain fixed. Small differences at 95% can arise because the CSV contains rounded inputs.
+The slider only changes this measure. Your simulated costs and purchase list stay the same. At 95%, you may see a small difference because the CSV rounds the inputs.

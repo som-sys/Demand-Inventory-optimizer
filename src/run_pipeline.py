@@ -28,7 +28,7 @@ def analyze(files, weekly_only=False):
     selected = overall.loc[overall.model == best].iloc[0]
     print(f"  -> model selected on validation: {best}")
 
-    # per-product forecast error spread (daily) from out-of-sample errors of the best model
+    # Estimate each product’s daily uncertainty from the selected model’s past forecast errors.
     b = bt[bt.model == best]
     sigma = (b.assign(e=b.actual - b.forecast).groupby("product_id").e.std()
              .rename("sigma_daily").reset_index())

@@ -22,7 +22,7 @@ def prepare(path):
                 rows.StockCode.str.fullmatch('[0-9]{5}[A-Za-z]*', na=False)].copy()
     rows['day'] = rows.InvoiceDate.dt.normalize()
     days = pd.date_range('2010-12-01', '2011-12-08')
-    # Pick the cohort before the first validation day. Exclude the partial last day.
+    # Choose products using only sales recorded before validation began.
     counts = rows[rows.day < days[-112]].groupby('StockCode').day.nunique()
     codes = counts.sort_values(ascending=False, kind='stable').head(20).index
     panel = rows.groupby(['day','StockCode']).Quantity.sum().unstack()

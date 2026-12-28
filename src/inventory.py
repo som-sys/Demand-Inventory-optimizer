@@ -87,7 +87,7 @@ def run_simulation(bt, best_model, products, sales, sim_folds, service_levels=SE
         init = d0 * (p.lead_time_days + 7)
         def sched(fn):
             return np.concatenate([fn(f, i) for i, f in enumerate(folds)])
-        # per-fold parameters (no peeking: sigma from the previous fold, baseline MA from before the fold)
+        # Use the previous period’s errors and sales available before this period began.
         def ma_prev(f, i):
             start = pb[pb.fold == f].date.min()
             h = sales[(sales.product_id == p.product_id) & (sales.date < start)].sort_values("date")
