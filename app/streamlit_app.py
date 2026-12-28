@@ -121,7 +121,7 @@ if files and "results" not in st.session_state:
 
 if mapped and "results" not in st.session_state:
     try:
-        with st.spinner("Comparing models across four test periods and forecasting the next 28 days…"):
+        with st.spinner("Selecting a model, testing three periods and forecasting the next 28 days…"):
             results = analyze(assemble(mapped), weekly_only=False)
             archive = BytesIO()
             with ZipFile(archive, "w", ZIP_DEFLATED) as z:

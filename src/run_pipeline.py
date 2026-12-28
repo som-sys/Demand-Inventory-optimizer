@@ -1,6 +1,8 @@
 """Validate a dataset and prepare Power BI tables."""
 from pathlib import Path
 import argparse
+import platform
+from importlib.metadata import version
 import pandas as pd
 import forecast as F
 import inventory as I
@@ -14,13 +16,17 @@ def analyze(files, weekly_only=False):
     df = F.make_features(sales, products)
     df.attrs["weekly_only"] = weekly_only
     bt = F.run_backtest(df, products)
+    best, validation = F.select_model(bt)
     future = F.future_models(df, products)
     future = future[future.model.isin(bt.model.unique())].copy()
-    bt = bt[bt.model.isin(future.model.unique())].copy()
-    overall, per_prod = F.summarize(bt)
+    if set(future.model) != set(bt.model):
+        raise ValueError("The forecast must include every validation model.")
+    test = bt[bt.fold > 0].copy()
+    overall, per_prod = F.summarize(test)
+    print("Holdout metrics")
     print(overall.round(2).to_string(index=False))
-    best = overall.iloc[0].model
-    print(f"  -> best model by WAPE: {best}")
+    selected = overall.loc[overall.model == best].iloc[0]
+    print(f"  -> model selected on validation: {best}")
 
     # per-product forecast error spread (daily) from out-of-sample errors of the best model
     b = bt[bt.model == best]
@@ -42,24 +48,32 @@ def analyze(files, weekly_only=False):
     base = trade[trade.policy == "baseline"].iloc[0]
     opt = trade[trade.policy == f"optimized_{DEFAULT_SERVICE_LEVEL:.3f}"].iloc[0]
     summary = pd.DataFrame([{
-        "best_model": best, "backtest_WAPE": round(overall.iloc[0].WAPE, 2),
+        "best_model": best, "backtest_WAPE": round(selected.WAPE, 2),
         "naive_WAPE": round(overall[overall.model == "snaive_wk"].WAPE.iloc[0], 2),
         "baseline_fill_rate": base.fill_rate, "optimized_fill_rate": opt.fill_rate,
         "baseline_total_cost": base.total_cost, "optimized_total_cost": opt.total_cost,
-        "cost_change_pct": round((opt.total_cost - base.total_cost) / base.total_cost * 100, 1),
+        "cost_change_pct": round((opt.total_cost - base.total_cost) / base.total_cost * 100, 1) if base.total_cost else None,
         "baseline_stockout_days": base.stockout_days, "optimized_stockout_days": opt.stockout_days,
     }])
 
-    bt["selected_model"] = (bt.model == best).astype(int)
+    test["selected_model"] = (bt.model == best).astype(int)
     history = sales.merge(products[["product_id", "product_name", "category"]], on="product_id")
     out = {
         "products": products, "sales_daily": sales, "forecasts": fc,
-        "backtest_predictions": bt, "model_metrics": overall,
+        "backtest_predictions": test, "model_metrics": overall,
         "model_metrics_by_product": per_prod, "inventory_recommendations": rec,
         "simulation_results": sim, "service_level_tradeoff": trade, "impact_summary": summary,
     }
-    out["forecasts_by_model"] = future.round(2)
+    out["forecasts_by_model"] = future.round({"forecast": 2})
     out["sales_daily"] = history
+    out["validation_metrics"] = validation
+    out["run_details"] = pd.DataFrame([dict(
+        python=platform.python_version(), platform=platform.system(),
+        sklearn=version("scikit-learn"), pandas=version("pandas"), numpy=version("numpy"), scipy=version("scipy"),
+        lightgbm=version("lightgbm") if "lightgbm" in bt.model.unique() else "excluded",
+        holt_winters="fixed additive 0.3/0.1/0.2, damping 0.9" if not weekly_only else "excluded",
+        selection_start=bt.date.min(), evaluation_start=test.date.min(),
+        evaluation_end=test.date.max(), selected=best)])
     return out
 
 

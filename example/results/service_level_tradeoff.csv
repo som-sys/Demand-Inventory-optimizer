@@ -1,6 +1,6 @@
-policy,fill_rate,stockout_days,avg_inventory_units,holding_cost,ordering_cost,stockout_cost,total_cost,service_level
-baseline,100.0,0,998.95,3789.14,4680,0.0,8469.14,
-optimized_0.900,99.99,1,903.12,3315.85,3600,57.5,6973.35,0.9
-optimized_0.950,100.0,0,918.47,3366.58,3600,0.0,6966.58,0.95
-optimized_0.975,100.0,0,923.82,3384.48,3600,0.0,6984.48,0.975
-optimized_0.990,100.0,0,929.07,3398.81,3600,0.0,6998.81,0.99
+policy,fill_rate,stockout_days,avg_inventory_units,holding_cost,ordering_cost,stockout_cost,total_cost,unit_fill_pct,service_level
+baseline,100.0,0,998.95,3789.14,4680,0.0,8469.14,100.0,
+optimized_0.900,99.99,1,903.12,3315.85,3600,57.5,6973.35,99.99,0.9
+optimized_0.950,100.0,0,918.47,3366.58,3600,0.0,6966.58,100.0,0.95
+optimized_0.975,100.0,0,923.82,3384.48,3600,0.0,6984.48,100.0,0.975
+optimized_0.990,100.0,0,929.07,3398.81,3600,0.0,6998.81,100.0,0.99

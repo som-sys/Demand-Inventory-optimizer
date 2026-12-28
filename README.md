@@ -6,45 +6,30 @@ A shop has 90 packs of tea left. Its supplier takes four days to deliver. Should
 
 I built this dashboard to see how much that decision depends on the risk a shop is willing to take. It compares demand forecasts, calculates a reorder point for each product and shows what different stocking policies would have cost against past sales.
 
-![Live dashboard showing a 28-day forecast of 3,043 units and three products due for reorder](docs/screenshots/forecast.jpg)
+At a 95% service target the sample shop can wait. Its reorder point is 87.08 packs. Three other products are due for an order.
 
-*Captured from the deployed Streamlit app using 1,120 synthetic daily sales records for four products. The dates follow the sample history. All costs use the same currency as the input files.*
+## How well does it forecast?
 
-## Try the tea example
+The first 28-day window selects one model for the shop. I then refit it before each of three later 28-day windows. The table shows errors on those 84 days only. Lower WAPE is better.
 
-1. Download the [sample ZIP](https://raw.githubusercontent.com/som-sys/Demand-Inventory-optimizer/main/example/retail-upload.zip) and drop it into the [app](https://demand-inventory-optimizer-tzxe4cudinbdcwgwj57dcw.streamlit.app/). Leave it zipped. The dashboard opens automatically.
-2. Select **Tea** under Products. The live run forecast 539 packs over the next 28 days.
-3. Under **Inventory actions**, move the service target from **95% to 99%**. Watch the reorder point cross the 90 packs on hand.
+| Sales history | Weekly average | Damped Holt-Winters | LightGBM |
+|---|---:|---:|---:|
+| [Synthetic shop](example/README.md) | **9.96%** | 10.34% | 10.18% |
+| [UCI Online Retail](validation/README.md) | 85.32% | 119.02% | **77.79%** |
 
-At 95%, the trigger was 87.05 packs, so the shop could wait. At 99%, it rose to 91.24 and the suggested order became **462 packs**. The larger buffer changes *when* to order. The order quantity comes from balancing the cost of placing an order against the cost of holding stock.
+LightGBM improved on the weekly average by 7.53 percentage points on real sales, but it still underpredicted total sales by about 20%. I would review large orders manually before using these forecasts for purchasing.
 
-![Inventory actions at 95 percent showing Tea as healthy and Coffee, Cocoa and Chai due for reorder](docs/screenshots/inventory.jpg)
+## What happened to inventory?
 
-## What the live run found
+In the synthetic shop, the weekly forecast at a 95% target reduced simulated cost from 8,469.14 to 6,966.58 (17.7%). Both policies filled all units requested. UCI has no inventory or supplier records to verify these savings.
 
-The app tested three forecasting methods over four consecutive 28-day windows. It selected Holt-Winters for the purchase plan based on the lowest weighted absolute percentage error (WAPE). Lower is better.
+![Simulated inventory and cost comparison](results.png)
 
-| Model | WAPE |
-|---|---:|
-| Holt-Winters | 9.33% |
-| LightGBM | 9.83% |
-| Average of four matching weekdays | 10.07% |
+## Reproduce the results
 
-The model choice was close. The bigger question was whether holding less stock would cause missed sales. Over 84 simulated days, the 95% policy cost **7,030.34**, down from **8,469.14** for the baseline. Both filled all demand. The 90% policy cost another 25 less, so this sample offers little evidence that the extra buffer paid for itself.
+The forecasting libraries are pinned. Every environment uses the same fixed coefficients for Holt-Winters and deterministic single-threaded LightGBM. The [checks](.github/workflows/tests.yml) run on Windows and Linux with Python 3.12 and 3.14. They require the same model choices and allow 0.01 percentage point of WAPE variation for floating-point differences.
 
-![Live cost comparison showing holding, ordering and lost-sales costs for five inventory policies](docs/screenshots/costs.jpg)
-
-The **17.0% reduction** is a simulation result. The sample assumes fixed supplier lead times and treats unmet demand as lost sales. The [weekly-only benchmark](example/README.md) uses a different forecast and reports 17.7%. Model fitting and library versions can also change the numbers.
-
-## Power BI Desktop
-
-I checked all four pages in Desktop using the same synthetic sales history. The report shows 3,043 forecast units and **16.99% simulated savings**, which the web app rounds to 17.0%.
-
-[Executive overview](docs/screenshots/desktop-overview.jpg) · [Demand analysis](docs/screenshots/desktop-demand.jpg) · [Inventory actions](docs/screenshots/desktop-inventory.jpg) · [Cost and service](docs/screenshots/desktop-cost.jpg)
-
-![Power BI Desktop showing the 28-day forecast, actual and predicted demand, and errors for three models](docs/screenshots/desktop-demand.jpg)
-
-[Open the setup guide](powerbi/POWERBI_GUIDE.md) to refresh the report with your own data.
+After installing dependencies, run `python -m pip install pytest` and `python -m pytest -q -W error`.
 
 ## Run locally
 

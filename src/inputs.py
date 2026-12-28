@@ -49,4 +49,4 @@ def read_inputs(files):
     days = (sales.date.max() - sales.date.min()).days + 1
     if days < 161 or sales.duplicated(["date","product_id"]).any() or len(sales) != days * len(products):
         raise ValueError("Supply at least 161 consecutive dates, one row per product per day. Include zero sales.")
-    return products, sales.sort_values(["product_id","date"]), snap
+    return products.sort_values("product_id").reset_index(drop=True), sales.sort_values(["product_id","date"]), snap

@@ -13,7 +13,7 @@ python src/run_pipeline.py example --weekly-only --output outputs
 python compare.py
 ```
 
-The script compares two forecasts on the same dates. Copying the sales figure from 28 days earlier gave **12.42% WAPE**. Averaging four matching weekdays gave **10.07%**.
+The script compares two forecasts on the same dates. Copying the sales figure from 28 days earlier gave **12.29% WAPE**. Averaging four matching weekdays gave **9.96%**.
 
 ![Cost and inventory comparison for the weekly baseline experiment](../results.png)
 

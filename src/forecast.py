@@ -1,7 +1,7 @@
 """Demand forecasting: 3 models compared with a rolling-origin backtest.
 
 Models
-  1. snaive_wk : mean of the same weekday over the last 4 weeks (the baseline to beat)
+  1. snaive_wk : mean of matching weekdays 28, 35, 42 and 49 days earlier (the baseline to beat)
   2. ets       : Holt-Winters exponential smoothing per product (weekly seasonality)
   3. lightgbm  : one global gradient-boosting model with lag/rolling/calendar features
 
@@ -9,13 +9,13 @@ Leakage control: every lag/rolling feature is shifted by >= HORIZON days, so a
 28-day-ahead forecast never "sees" any demand from inside the forecast window.
 Evaluation is time-based only (never a random split).
 """
-import warnings
+
 import numpy as np
 import pandas as pd
 
 from config import HORIZON, BACKTEST_FOLDS, SEED
 
-warnings.filterwarnings("ignore")
+
 LAGS = [28, 35, 42, 49, 364]
 FEATURES = ["product_id", "category_code", "dow", "dom", "month", "doy", "weekofyear",
             "promo_flag", "holiday_flag", "lag_28", "lag_35", "lag_42", "lag_49", "lag_364",
@@ -57,10 +57,10 @@ def metrics(actual, fc) -> dict:
     a, f = np.asarray(actual, float), np.asarray(fc, float)
     nz = a > 0
     return dict(
-        WAPE=float(np.abs(a - f).sum() / max(a.sum(), 1e-9) * 100),
+        WAPE=float(np.abs(a - f).sum() / a.sum() * 100) if a.sum() else np.nan,
         MAPE=float((np.abs(a[nz] - f[nz]) / a[nz]).mean() * 100) if nz.any() else np.nan,
         RMSE=float(np.sqrt(((a - f) ** 2).mean())),
-        Bias=float((f.sum() - a.sum()) / max(a.sum(), 1e-9) * 100),
+        Bias=float((f.sum() - a.sum()) / a.sum() * 100) if a.sum() else np.nan,
     )
 
 
@@ -70,23 +70,17 @@ def fit_predict_lgbm(df, train_end, test_mask):
     model = lgb.LGBMRegressor(
         objective="poisson", n_estimators=400, learning_rate=0.05, num_leaves=31,
         subsample=0.8, subsample_freq=1, colsample_bytree=0.8, min_child_samples=20,
-        random_state=SEED, verbose=-1, n_jobs=2)
+        random_state=SEED, verbose=-1, n_jobs=1, deterministic=True, force_col_wise=True)
     model.fit(tr[FEATURES], tr["units_sold"], categorical_feature=["product_id", "category_code"])
-    return np.clip(model.predict(df.loc[test_mask, FEATURES]), 0, None), model
+    # Backtests must make the same assumptions as deployment.
+    inputs = df.loc[test_mask, FEATURES].copy()
+    inputs[["promo_flag", "holiday_flag"]] = 0
+    return np.clip(model.predict(inputs), 0, None), model
 
 
 def ets_forecast(series: pd.Series, steps: int) -> np.ndarray:
     y = series.astype(float).values[-365:]
-    try:
-        from statsmodels.tsa.holtwinters import ExponentialSmoothing
-        fit = ExponentialSmoothing(y, trend="add", damped_trend=True, seasonal="add",
-                                   seasonal_periods=7, initialization_method="estimated").fit()
-        prediction = fit.forecast(steps)
-        if np.isfinite(prediction).all():
-            return np.clip(prediction, 0, None)
-    except (ImportError, OSError, ValueError, ArithmeticError, np.linalg.LinAlgError):
-        pass
-    # Fixed-coefficient additive Holt-Winters when the optimized fit is unavailable.
+    # One fixed specification on every platform, including minimal cloud builds.
     level, trend = y[:7].mean(), 0.0
     season = y[:7] - level
     for i in range(7, len(y)):
@@ -117,8 +111,8 @@ def predict_all(df, origin, test_dates, products_ids):
         return pd.concat(out, ignore_index=True)
     try:
         lg, _ = fit_predict_lgbm(df, origin, mask)
-    except (ImportError, OSError):
-        return pd.concat(out, ignore_index=True)
+    except (ImportError, OSError) as exc:
+        raise ValueError("LightGBM could not load. Install the pinned requirements or run --weekly-only explicitly.") from exc
     out.append(base.assign(model="lightgbm", forecast=lg))
     return pd.concat(out, ignore_index=True)
 
@@ -134,12 +128,25 @@ def run_backtest(df, products, horizon=HORIZON, folds=BACKTEST_FOLDS):
         p["fold"] = k
         res.append(p)
         print(f"  fold {k}: origin {origin.date()}  ->  {test_dates[0].date()}..{test_dates[-1].date()}")
+    # Models without training signal on the first origin cannot enter later.
+    eligible = set(res[0].model)
+    if any(not eligible.issubset(set(frame.model)) for frame in res):
+        raise ValueError("A validation model is missing from a later forecast.")
     result = pd.concat(res, ignore_index=True)
-    return result[result.groupby("model").fold.transform("nunique") == folds].copy()
+    return result[result.model.isin(eligible)].copy()
+
+
+def select_model(bt):
+    """Freeze the policy model before the first simulated sale."""
+    validation = bt.loc[bt.fold == 0]
+    scores, _ = summarize(validation)
+    if validation.actual.sum() == 0:
+        return "snaive_wk", scores
+    return scores.iloc[0].model, scores
 
 
 def summarize(bt):
-    overall = pd.DataFrame([{"model": m, **metrics(g.actual, g.forecast)} for m, g in bt.groupby("model")]).sort_values("WAPE")
+    overall = pd.DataFrame([{"model": m, **metrics(g.actual, g.forecast)} for m, g in bt.groupby("model")]).sort_values(["WAPE", "model"])
     per_prod = pd.DataFrame([{"model": m, "product_id": p, **metrics(g.actual, g.forecast)}
                              for (m, p), g in bt.groupby(["model", "product_id"])])
     return overall, per_prod
@@ -156,4 +163,4 @@ def final_forecast(df, products, best_model, sigma, horizon=HORIZON, predictions
     p = p[p.model == best_model].drop(columns="model").merge(sigma, on="product_id", how="left")
     p["forecast_lower"] = np.clip(p.forecast - 1.28 * p.sigma_daily, 0, None)   # ~80% band
     p["forecast_upper"] = p.forecast + 1.28 * p.sigma_daily
-    return p.drop(columns="sigma_daily").round(2)
+    return p.drop(columns="sigma_daily").round({"forecast": 2, "forecast_lower": 2, "forecast_upper": 2})

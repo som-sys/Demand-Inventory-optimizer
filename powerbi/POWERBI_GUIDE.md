@@ -12,7 +12,9 @@ If Desktop shows a pending query banner, choose **Apply changes**. When saving, 
 
 ## Verified in Power BI Desktop
 
-I refreshed six tables and checked all 21 visuals in Power BI Desktop 2.161.851.0 on Windows. These screenshots use the web app’s full model comparison on the synthetic sample. The GitHub project leaves out the local cache, so set DataFolder and refresh before comparing your numbers.
+The screenshots below show a previous version. The current sample selects the weekly average and forecasts 3,014.5 units. Unit fill weights each unit equally, while product fill weights each active product equally. Refresh with fresh exports to see the current results.
+
+For the earlier version I refreshed six tables and checked all 21 visuals in Power BI Desktop 2.161.851.0 on Windows. These screenshots use the web app’s full model comparison on the synthetic sample. The GitHub project leaves out the local cache, so set DataFolder and refresh before comparing your numbers.
 
 | Page | What to check |
 |---|---|

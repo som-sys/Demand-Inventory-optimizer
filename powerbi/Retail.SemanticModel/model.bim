@@ -598,6 +598,11 @@
             "formatString": "#,0"
           },
           {
+            "name": "Unit fill rate",
+            "expression": "IF(HASONEVALUE(simulation_results[policy]), DIVIDE(SUM(simulation_results[units_sold]), SUM(simulation_results[units_sold]) + SUM(simulation_results[units_lost])))",
+            "formatString": "0.00%"
+          },
+          {
             "name": "Mean fill rate",
             "expression": "IF(HASONEVALUE(simulation_results[policy]), AVERAGE(simulation_results[fill_rate])/100)",
             "formatString": "0.00%"

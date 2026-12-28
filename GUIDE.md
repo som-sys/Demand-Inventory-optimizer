@@ -33,12 +33,12 @@ Use the same numeric product IDs across all files, one currency and consistent u
 
 ## How the calculations work
 
-- **Forecast selection.** The app holds out four consecutive 28-day periods. It compares the weekly average, Holt-Winters and LightGBM across the same dates. WAPE divides the sum of absolute errors by total actual demand. The lowest overall score determines one model for all products. A product filter can show a different local ranking.
+- **Forecast selection.** The app holds out four consecutive 28-day periods. It compares the weekly average, Holt-Winters and LightGBM across the same dates. WAPE divides the sum of absolute errors by total actual demand. The lowest first-window WAPE selects one model for all products. If demand is zero, the weekly average wins by default. Reported errors use only the three later windows. A product filter can show a different local ranking.
 - **Forecast range.** The selected forecast plus or minus 1.28 times the product’s historical error standard deviation gives an approximate 80% range. The lower bound stops at zero. Actual coverage can differ, particularly for intermittent sales.
 - **Purchase trigger.** Expected daily demand times delivery days gives expected lead-time demand. Add safety stock to get the reorder point. When stock on hand plus open orders reaches or falls below that point, the app suggests an economic order quantity or a multiple of it.
-- **Cost comparison.** The baseline uses the previous 28 days of demand, three days of buffer and a two-week order. The first test window supplies error estimates. The final three windows simulate holding costs, ordering costs and margins lost on unmet demand over 84 days.
+- **Cost comparison.** The baseline uses the previous 28 days of demand, three days of buffer and a two-week order. The selection window supplies error estimates. The final three windows simulate holding costs, ordering costs and margins lost on unmet demand over 84 days.
 
-Forecasts assume no planned future promotions or holidays. The simulation assumes fixed lead times and uses historical sales as a proxy for demand. Past stockouts can hide demand. Model selection uses the same backtest windows as the policy comparison, so validate on a fresh period before acting on the estimated savings.
+Forecasts assume no planned future promotions or holidays. The simulation assumes fixed lead times and uses historical sales as a proxy for demand. Past stockouts can hide demand. The product fill rate averages percentages for products with demand. Unit fill divides total units served by total units requested.
 
 ## Troubleshooting
 

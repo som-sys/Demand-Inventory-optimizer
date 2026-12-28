@@ -58,12 +58,14 @@ def render(data):
 
     st.subheader("28-day demand forecast")
     st.caption(f"{fc.date.min():%d %b %Y} – {fc.date.max():%d %b %Y} · {MODELS[best]} drives the purchase plan. "
-               "Selection uses the lowest forecast error across the entire upload.")
+               "Selection uses the first 28-day validation window across all products.")
     lines = future.pivot_table(index="date", columns="model", values="forecast", aggfunc="sum")
     lines = lines.rename(columns=MODELS)
     st.line_chart(lines, height=280)
     if "lightgbm" not in future.model.unique():
-        st.caption("LightGBM was unavailable or lacked positive training demand in a test period.")
+        st.warning("LightGBM excluded because the initial training window had no positive demand after lagging.")
+    if data["validation_metrics"].WAPE.isna().all():
+        st.warning("No validation demand. The weekly average is used because WAPE is undefined.")
     daily = future.pivot(index=["date", "product_id"], columns="model", values="forecast").reset_index()
     daily = daily.rename(columns=MODELS).merge(fc, on=["date", "product_id"])
     daily.insert(2, "Product", daily.product_id.map(labels))
@@ -85,7 +87,7 @@ def render(data):
         st.line_chart(hist.groupby("date").units_sold.sum().rename("Units sold"), height=210)
         st.bar_chart(hist.groupby("category").Revenue.sum(), horizontal=True, height=200)
     st.write("**Actual sales vs. historical predictions**")
-    st.caption("Four 28-day test windows. The history date filter only changes the sales section above.")
+    st.caption("Three rolling 28-day test windows after model selection. The history date filter only changes the sales section above.")
     predictions = bt.pivot_table(index="date", columns="model", values="forecast", aggfunc="sum").rename(columns=MODELS)
     predictions["Actual"] = bt[bt.model == best].groupby("date").actual.sum()
     st.line_chart(predictions, height=250)
@@ -94,7 +96,7 @@ def render(data):
     if not bt.actual.sum():
         scores[["WAPE", "MAPE", "Bias"]] = float("nan")
     table(scores.rename(columns={"WAPE":"WAPE %", "MAPE":"MAPE %", "Bias":"Bias %"}).round(2))
-    st.caption("Lower WAPE means smaller absolute errors relative to demand. RMSE is in units. Positive bias indicates overforecasting. Holt-Winters uses fixed coefficients if its optimized fit is unavailable.")
+    st.caption("Lower WAPE means smaller absolute errors relative to demand. RMSE is in units. Positive bias indicates overforecasting. Holt-Winters uses fixed coefficients on every platform. Model versions and selection scores are in the downloads.")
 
     st.subheader("Inventory actions")
     level = st.slider("What if the service target changes? (%)", 90.0, 99.0, 95.0, .5, key=f"service{batch}")
@@ -110,11 +112,11 @@ def render(data):
     table(rec.sort_values("days_of_cover")[columns])
 
     st.subheader("Cost & service comparison")
-    st.caption("Five fixed policies over 84 simulated days. Costs use your input currency. Fill rate is the average across products.")
+    st.caption("Five fixed policies over 84 simulated days. Costs use your input currency. Mean fill averages products with demand. Unit fill weights by units requested.")
     trade["Policy"] = trade.policy.map(lambda k: "Baseline" if k == "baseline" else f"{float(k.split('_')[1]):.1%}")
     st.bar_chart(trade.set_index("Policy")[["holding_cost","ordering_cost","stockout_cost"]], stack=True)
-    table(trade[["Policy","total_cost","savings_pct","fill_rate","stockout_days","holding_cost",
-                 "ordering_cost","stockout_cost","avg_inventory_units"]].round(2))
+    table(trade[["Policy","total_cost","savings_pct","fill_rate","unit_fill_pct","stockout_days","holding_cost",
+                 "ordering_cost","stockout_cost","avg_inventory_units"]].rename(columns={"fill_rate":"Mean fill %", "unit_fill_pct":"Unit fill %"}).round(2))
     st.caption("Stockout days count each product separately. Estimated savings assume fixed delivery times and lost sales.")
 
     st.subheader("Optional downloads")
@@ -122,7 +124,7 @@ def render(data):
     book = BytesIO()
     with pd.ExcelWriter(book, engine="xlsxwriter", engine_kwargs={"options": {
             "strings_to_formulas": False, "strings_to_urls": False}}) as writer:
-        for name, frame in [("Daily forecasts", daily), ("Model accuracy", scores), ("Inventory", rec),
+        for name, frame in [("Run details", data["run_details"]), ("Validation", data["validation_metrics"]), ("Daily forecasts", daily), ("Model accuracy", scores), ("Inventory", rec),
                             ("Policy costs", trade), ("Historical forecasts", predictions.reset_index())]:
             frame.to_excel(writer, sheet_name=name, index=False, freeze_panes=(1, 0))
             writer.sheets[name].set_column(0, len(frame.columns)-1, 19)

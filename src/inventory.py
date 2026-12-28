@@ -48,7 +48,7 @@ def build_recommendations(forecast, sigma, products, snapshot, service_level=DEF
 def _simulate(demand, L, rop, q, init_on_hand):
     """(s,Q) policy, lost sales, deterministic lead time. rop/q are per-day arrays."""
     n = len(demand)
-    on_hand, arrivals = float(init_on_hand), np.zeros(n + L + 1)
+    on_hand, arrivals = float(init_on_hand), np.zeros(n)
     pipeline = 0.0
     inv_sum = lost = sold = 0.0
     orders = stockout_days = 0
@@ -61,8 +61,12 @@ def _simulate(demand, L, rop, q, init_on_hand):
         ip = on_hand + pipeline
         if ip <= rop[t] and q[t] > 0:
             k = max(1, math.ceil((rop[t] - ip + 1) / q[t]))
-            qty = k * q[t]; arrivals[t + L] += qty; pipeline += qty; orders += 1
-    return dict(units_sold=sold, units_lost=lost, fill_rate=sold / max(sold + lost, 1e-9) * 100,
+            qty = k * q[t]
+            if t + L < n:
+                arrivals[t + L] += qty
+            pipeline += qty
+            orders += 1
+    return dict(units_sold=sold, units_lost=lost, fill_rate=sold / (sold + lost) * 100 if sold + lost else np.nan,
                 stockout_days=stockout_days, avg_inventory=inv_sum / n, n_orders=orders)
 
 
@@ -115,7 +119,9 @@ def run_simulation(bt, best_model, products, sales, sim_folds, service_levels=SE
 
 def pb_prev_sigma(pb, fold):
     prev = pb[pb.fold == fold - 1]
-    return float((prev.actual - prev.forecast).std()) if len(prev) else float((pb.actual - pb.forecast).std())
+    if prev.empty:
+        raise ValueError("A prior calibration window is required.")
+    return float((prev.actual - prev.forecast).std())
 
 
 def tradeoff_table(sim):
@@ -124,5 +130,8 @@ def tradeoff_table(sim):
         avg_inventory_units=("avg_inventory", "sum"), holding_cost=("holding_cost", "sum"),
         ordering_cost=("ordering_cost", "sum"), stockout_cost=("stockout_cost", "sum"),
         total_cost=("total_cost", "sum")).reset_index()
+    units = sim.groupby("policy")[["units_sold", "units_lost"]].sum()
+    demand = units.units_sold + units.units_lost
+    g["unit_fill_pct"] = g.policy.map(100 * units.units_sold / demand.where(demand > 0))
     g["service_level"] = g.policy.map(lambda s: np.nan if s == "baseline" else float(s.split("_")[1]))
     return g.round(2).assign(service_level=g["service_level"])

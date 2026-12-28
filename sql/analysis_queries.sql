@@ -19,5 +19,5 @@ SELECT p.product_name,
 FROM sales_daily s JOIN products p USING(product_id) GROUP BY p.product_name ORDER BY lift DESC;
 
 -- 5. Cost trade-off by policy
-SELECT policy, fill_rate, stockout_days, holding_cost, ordering_cost, stockout_cost, total_cost
+SELECT policy, fill_rate, unit_fill_pct, stockout_days, holding_cost, ordering_cost, stockout_cost, total_cost
 FROM service_level_tradeoff ORDER BY total_cost;
