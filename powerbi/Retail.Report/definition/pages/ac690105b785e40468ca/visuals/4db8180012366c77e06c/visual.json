@@ -1,0 +1,59 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.1.0/schema.json",
+  "name": "4db8180012366c77e06c",
+  "position": {
+    "x": 335,
+    "y": 16,
+    "width": 295,
+    "height": 128,
+    "z": 2000,
+    "tabOrder": 2000
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "sales_daily"
+                    }
+                  },
+                  "Property": "Estimated gross margin"
+                }
+              },
+              "queryRef": "sales_daily.Estimated gross margin",
+              "displayName": "Estimated gross margin"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Estimated gross margin'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

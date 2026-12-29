@@ -1,0 +1,2 @@
+best_model,backtest_WAPE,naive_WAPE,baseline_fill_rate,optimized_fill_rate,baseline_total_cost,optimized_total_cost,cost_change_pct,baseline_stockout_days,optimized_stockout_days
+snaive_wk,14.14,14.14,100.0,100.0,4594.45,3473.42,-24.4,0,0

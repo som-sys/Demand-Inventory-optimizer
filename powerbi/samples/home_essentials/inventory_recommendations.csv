@@ -1,0 +1,4 @@
+product_id,product_name,category,service_level,avg_daily_forecast,sigma_daily,lead_time_days,safety_stock,reorder_point,eoq,on_hand,on_order,inventory_position,days_of_cover,stockout_prob_lead_time,status,suggested_order_qty,excess_value
+101,Dishwashing Liquid,Cleaning,0.95,16.17,3.29,4,10.83,75.51,432.0,72,24,96,4.45,0.0,Healthy,0.0,0.0
+102,Laundry Detergent,Cleaning,0.95,13.44,2.75,6,11.08,91.71,305.44,98,0,98,7.29,0.0,Healthy,0.0,0.0
+103,Paper Towels,Household,0.95,20.03,3.06,3,8.71,68.79,525.91,44,12,56,2.2,0.78,Reorder now,526.0,0.0

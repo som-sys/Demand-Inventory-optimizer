@@ -1,0 +1,59 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.1.0/schema.json",
+  "name": "130bed1081893928f0d7",
+  "position": {
+    "x": 20,
+    "y": 16,
+    "width": 295,
+    "height": 128,
+    "z": 1000,
+    "tabOrder": 1000
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Service target"
+                    }
+                  },
+                  "Property": "Selected service target"
+                }
+              },
+              "queryRef": "Service target.Selected service target",
+              "displayName": "Selected service target"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Live target · default 95%'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

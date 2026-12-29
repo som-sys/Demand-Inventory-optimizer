@@ -1,0 +1,5 @@
+product_id,product_name,category,service_level,avg_daily_forecast,sigma_daily,lead_time_days,safety_stock,reorder_point,eoq,on_hand,on_order,inventory_position,days_of_cover,stockout_prob_lead_time,status,suggested_order_qty,excess_value
+1,Tea,Drinks,0.95,19.8,3.47,4,11.41,90.61,467.98,90,0,90,4.55,0.06,Reorder now,468.0,0.0
+2,Coffee,Drinks,0.95,25.41,2.89,5,10.64,137.7,479.55,130,0,130,5.12,0.32,Reorder now,480.0,0.0
+3,Cocoa,Drinks,0.95,30.68,2.89,6,11.66,195.76,484.72,170,0,170,5.54,0.98,Reorder now,485.0,0.0
+4,Chai,Drinks,0.95,34.57,3.13,7,13.63,255.63,478.99,210,0,210,6.07,1.0,Reorder now,479.0,0.0

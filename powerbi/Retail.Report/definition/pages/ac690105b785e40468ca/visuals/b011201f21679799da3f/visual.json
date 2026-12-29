@@ -1,0 +1,59 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.1.0/schema.json",
+  "name": "b011201f21679799da3f",
+  "position": {
+    "x": 650,
+    "y": 16,
+    "width": 295,
+    "height": 128,
+    "z": 3000,
+    "tabOrder": 3000
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "sales_daily"
+                    }
+                  },
+                  "Property": "Promo revenue share"
+                }
+              },
+              "queryRef": "sales_daily.Promo revenue share",
+              "displayName": "Promo revenue share"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Promotion revenue share'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

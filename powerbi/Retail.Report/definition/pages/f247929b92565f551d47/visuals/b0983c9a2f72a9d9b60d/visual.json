@@ -1,0 +1,77 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.1.0/schema.json",
+  "name": "b0983c9a2f72a9d9b60d",
+  "position": {
+    "x": 790,
+    "y": 435,
+    "width": 470,
+    "height": 265,
+    "z": 7000,
+    "tabOrder": 7000
+  },
+  "visual": {
+    "visualType": "clusteredBarChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "backtest_predictions"
+                    }
+                  },
+                  "Property": "model"
+                }
+              },
+              "queryRef": "backtest_predictions.model",
+              "displayName": "Model"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "backtest_predictions"
+                    }
+                  },
+                  "Property": "Forecast error"
+                }
+              },
+              "queryRef": "backtest_predictions.Forecast error",
+              "displayName": "Forecast error"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Holdout WAPE by model'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

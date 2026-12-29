@@ -1,0 +1,77 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.1.0/schema.json",
+  "name": "e4572b24b9cf0ad8c1f1",
+  "position": {
+    "x": 790,
+    "y": 160,
+    "width": 470,
+    "height": 285,
+    "z": 6000,
+    "tabOrder": 6000
+  },
+  "visual": {
+    "visualType": "clusteredColumnChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "inventory_recommendations"
+                    }
+                  },
+                  "Property": "status"
+                }
+              },
+              "queryRef": "inventory_recommendations.status",
+              "displayName": "Status"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "inventory_recommendations"
+                    }
+                  },
+                  "Property": "Products by status"
+                }
+              },
+              "queryRef": "inventory_recommendations.Products by status",
+              "displayName": "Products by status"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Stock status · 95% target'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

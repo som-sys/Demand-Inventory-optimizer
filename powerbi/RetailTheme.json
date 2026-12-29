@@ -1,0 +1,7 @@
+{
+  "name": "Retail Intelligence",
+  "dataColors": ["#087F81", "#2D5F9D", "#CB8B26", "#627E92", "#A14F58", "#4B9567"],
+  "background": "#F0F4F7",
+  "foreground": "#182D43",
+  "tableAccent": "#087F81"
+}

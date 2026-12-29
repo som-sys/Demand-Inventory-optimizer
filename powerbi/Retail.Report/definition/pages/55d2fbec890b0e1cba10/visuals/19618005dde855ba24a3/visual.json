@@ -1,0 +1,59 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.1.0/schema.json",
+  "name": "19618005dde855ba24a3",
+  "position": {
+    "x": 335,
+    "y": 16,
+    "width": 295,
+    "height": 128,
+    "z": 2000,
+    "tabOrder": 2000
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "simulation_results"
+                    }
+                  },
+                  "Property": "Optimized cost 95%"
+                }
+              },
+              "queryRef": "simulation_results.Optimized cost 95%",
+              "displayName": "Optimized cost 95%"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Optimized cost · 95%'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,129 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.1.0/schema.json",
+  "name": "11f53969a71928e4de41",
+  "position": {
+    "x": 20,
+    "y": 470,
+    "width": 1240,
+    "height": 230,
+    "z": 7000,
+    "tabOrder": 7000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "products"
+                    }
+                  },
+                  "Property": "product_name"
+                }
+              },
+              "queryRef": "products.product_name",
+              "displayName": "Product"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "inventory_recommendations"
+                    }
+                  },
+                  "Property": "lead_time_days"
+                }
+              },
+              "queryRef": "inventory_recommendations.lead_time_days",
+              "displayName": "Lead days"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "inventory_recommendations"
+                    }
+                  },
+                  "Property": "on_order"
+                }
+              },
+              "queryRef": "inventory_recommendations.on_order",
+              "displayName": "Incoming"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "inventory_recommendations"
+                    }
+                  },
+                  "Property": "Lead-time demand"
+                }
+              },
+              "queryRef": "inventory_recommendations.Lead-time demand",
+              "displayName": "Lead-time demand"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "inventory_recommendations"
+                    }
+                  },
+                  "Property": "Suggested order units"
+                }
+              },
+              "queryRef": "inventory_recommendations.Suggested order units",
+              "displayName": "Suggested order units"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "inventory_recommendations"
+                    }
+                  },
+                  "Property": "Suggested purchase value"
+                }
+              },
+              "queryRef": "inventory_recommendations.Suggested purchase value",
+              "displayName": "Suggested purchase value"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Purchase planning · no supplier delivery records available'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

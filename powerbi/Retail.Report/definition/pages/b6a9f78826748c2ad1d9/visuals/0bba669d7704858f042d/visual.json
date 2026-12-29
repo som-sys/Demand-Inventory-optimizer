@@ -1,0 +1,129 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.1.0/schema.json",
+  "name": "0bba669d7704858f042d",
+  "position": {
+    "x": 20,
+    "y": 465,
+    "width": 1240,
+    "height": 235,
+    "z": 7000,
+    "tabOrder": 7000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "products"
+                    }
+                  },
+                  "Property": "category"
+                }
+              },
+              "queryRef": "products.category",
+              "displayName": "Category"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "sales_daily"
+                    }
+                  },
+                  "Property": "Revenue"
+                }
+              },
+              "queryRef": "sales_daily.Revenue",
+              "displayName": "Revenue"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "sales_daily"
+                    }
+                  },
+                  "Property": "Estimated gross margin"
+                }
+              },
+              "queryRef": "sales_daily.Estimated gross margin",
+              "displayName": "Estimated gross margin"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "forecasts"
+                    }
+                  },
+                  "Property": "Expected units"
+                }
+              },
+              "queryRef": "forecasts.Expected units",
+              "displayName": "Expected units"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "inventory_recommendations"
+                    }
+                  },
+                  "Property": "Stock value"
+                }
+              },
+              "queryRef": "inventory_recommendations.Stock value",
+              "displayName": "Stock value"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "simulation_results"
+                    }
+                  },
+                  "Property": "Savings at 95%"
+                }
+              },
+              "queryRef": "simulation_results.Savings at 95%",
+              "displayName": "Savings at 95%"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Category scorecard · all dates and fixed 95% snapshot'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

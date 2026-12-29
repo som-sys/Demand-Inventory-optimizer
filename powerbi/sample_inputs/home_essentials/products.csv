@@ -1,0 +1,4 @@
+product_id,product_name,category,unit_cost,unit_price,lead_time_days,order_cost,holding_rate
+101,Dishwashing Liquid,Cleaning,46,79,4,160,0.22
+102,Laundry Detergent,Cleaning,96,159,6,210,0.23
+103,Paper Towels,Household,37,65,3,140,0.2

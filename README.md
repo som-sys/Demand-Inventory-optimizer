@@ -1,6 +1,31 @@
-# Retail demand forecasting & inventory planning
+# Retail Intelligence — Demand Forecasting & Inventory Planning with Power BI
 
 [**Open the live dashboard**](https://demand-inventory-optimizer-tzxe4cudinbdcwgwj57dcw.streamlit.app/) · [**Download the sample ZIP**](https://raw.githubusercontent.com/som-sys/Demand-Inventory-optimizer/main/example/retail-upload.zip) · [Use your own data](GUIDE.md) · [Power BI report](powerbi/POWERBI_GUIDE.md)
+
+## Power BI business intelligence report
+
+The main analytics deliverable is the six-page [Power BI Desktop project](powerbi/Retail.pbip). The existing Python engine supplies forecasts and simulation data; SQL validates business totals. The intended presentation emphasis is Power BI (75%), Python (15%) and SQL (10%) — a portfolio positioning target, not a measured code or runtime split.
+
+| Report page | Business question |
+|---|---|
+| Executive overview | How are sales and stock performing? |
+| Demand analysis | What demand should we expect next? |
+| Inventory actions | What needs replenishment at the selected service target? |
+| Product performance | Which products drive revenue and estimated margin? |
+| Procurement planning | What should we buy given lead times and current inventory? |
+| Cost and service | How do simulated policies compare on cost and service? |
+
+The project contains a star-schema semantic model, Power Query, DAX measures, two ready-to-refresh sample result sets and offline design previews. [Setup and verification](powerbi/POWERBI_GUIDE.md) · [DAX](powerbi/MEASURES.dax) · [SQL checks](sql/powerbi_reconciliation.sql) · [Sample data](powerbi/samples/README.md).
+
+![Offline executive design preview based on home essentials sample data — not a Power BI screenshot](powerbi/previews/01-executive.png)
+
+![Offline product performance design preview — not a Power BI screenshot](powerbi/previews/04-products.png)
+
+More previews: [Demand](powerbi/previews/02-demand.png) · [Inventory](powerbi/previews/03-inventory.png) · [Procurement](powerbi/previews/05-procurement.png) · [Cost and service](powerbi/previews/06-cost.png).
+
+**Verification status:** the six-page PBIP source and sample exports have been prepared; Power BI Desktop refresh, report rendering and PBIX export must still be verified on Windows. The older four-page Desktop screenshots retained below are historical.
+
+## Original forecasting and app workflow
 
 A shop has 90 packs of tea left. Its supplier takes four days to deliver. Should the buyer order today?
 
@@ -55,7 +80,7 @@ In the sample shop, LightGBM narrowly beat the weekly average in the first perio
 
 Both approaches covered every sale in the simulation. At a 95% service target, the LightGBM plan cost 7,128.21 compared with 8,469.14 for the shop’s usual rule, a saving of 15.83%. The UCI dataset lacks the stock and supplier records needed to check whether a real shop would save that much.
 
-![Power BI cost comparison at four service targets](docs/screenshots/desktop-cost.jpg)
+![Historical four-page Power BI Desktop cost comparison at four service targets](docs/screenshots/desktop-cost.jpg)
 
 The [weekly-only benchmark](example/README.md) saved even more on the same dates, cutting simulated costs by 17.7%.
 
@@ -74,7 +99,7 @@ python -m pip install -r requirements.txt
 python -m streamlit run app/streamlit_app.py
 ```
 
-You can check daily forecasts against past performance, review sales and compare the cost of different ordering rules in your browser. You can also download the Excel report or save daily forecasts as a CSV. The [Power BI Desktop project](powerbi/Retail.pbip) uses the same exported data for a separate four-page report.
+You can check daily forecasts against past performance, review sales and compare the cost of different ordering rules in your browser. You can also download the Excel report or save daily forecasts as a CSV. The [Power BI Desktop project](powerbi/Retail.pbip) uses the same exported data for the primary six-page report.
 
 ## Explore the project
 
