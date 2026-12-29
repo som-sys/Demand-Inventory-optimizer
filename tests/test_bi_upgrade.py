@@ -1,13 +1,16 @@
 """Static model checks and reproducible sample/SQL reconciliation; no Desktop engine."""
 import json
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 import pandas as pd
 import pytest
 
+
 ROOT = Path(__file__).resolve().parents[1]
 BI = ROOT / "powerbi"
 MODEL = json.loads((BI / "Retail.SemanticModel/model.bim").read_text())["model"]
+
 
 def test_star_and_power_query():
     names = {t["name"] for t in MODEL["tables"]}
@@ -18,6 +21,7 @@ def test_star_and_power_query():
     for t in MODEL["tables"]:
         source = "\n".join(t["partitions"][0]["source"]["expression"]) + "\n"
         assert (BI / "queries" / (t["name"].replace(" ", "_") + ".m")).read_text() == source
+
 
 @pytest.mark.parametrize("sample", ["retail", "home_essentials"])
 def test_sample_sql_reconciliation(sample):
@@ -32,7 +36,7 @@ def test_sample_sql_reconciliation(sample):
     assert len(tables["forecasts"]) == 28 * len(ids)
     assert not tables["simulation_results"].duplicated(["policy", "product_id"]).any()
     impact = pd.read_csv(folder / "impact_summary.csv").iloc[0]
-    with sqlite3.connect(":memory:") as db:
+    with closing(sqlite3.connect(":memory:")) as db:
         for name, df in tables.items(): df.to_sql(name, db, index=False)
         # Strip line comments before splitting; comments may contain semicolons.
         text = "\n".join(line for line in (ROOT / "sql/powerbi_reconciliation.sql").read_text().splitlines() if not line.startswith("--"))
