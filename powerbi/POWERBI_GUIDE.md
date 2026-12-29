@@ -1,13 +1,13 @@
 # Retail Intelligence | Power BI Desktop
 
-This six-page Power BI Project is the primary analyst-facing deliverable. Python still runs the original forecast and simulation; SQL helps reconcile the output. This upgrade adds report definitions and a semantic model, **not a verified Desktop render or PBIX**. The existing four-page Desktop screenshots are historical, not evidence that the six-page version has been opened.
+This six-page Power BI Project is the primary analyst-facing deliverable. Python still runs the original forecast and simulation; SQL helps reconcile the output. The owner refreshed the synthetic retail sample in Power BI Desktop and captured all six report pages. The [saved PBIX](Demand-Inventory-Optimizer.pbix) has an embedded data model, 43 visuals and the imported theme; package integrity and page definitions were inspected. The PBIP source remains available for version control.
 
 ## Open and refresh
 
 1. Extract the entire repo to a short path such as `C:\Retail`. Install current Power BI Desktop on Windows.
-2. Open [Retail.pbip](Retail.pbip). If prompted, enable the Power BI Project preview feature; leave model.bim format unchanged if asked to convert to TMDL.
+2. Open [Demand-Inventory-Optimizer.pbix](Demand-Inventory-Optimizer.pbix) to view the saved retail report, or open [Retail.pbip](Retail.pbip) to work with the source project. If prompted, enable the Power BI Project preview feature; leave model.bim format unchanged if asked to convert to TMDL.
 3. Home → Transform data → Edit parameters: set **DataFolder** to the full path to [samples/retail](samples/retail/) or [samples/home_essentials](samples/home_essentials/), without a trailing backslash. Both contain actual pipeline exports.
-4. Apply changes and Refresh. If desired, View → Themes → Browse for themes → [RetailTheme.json](RetailTheme.json). The theme is provided for manual import, not claimed to be embedded.
+4. Apply changes and Refresh. If desired, Design → Import theme (or View → Themes → Browse for themes in older versions) → [RetailTheme.json](RetailTheme.json). The saved PBIX includes the imported theme.
 5. If needed, mark Calendar as the date table using Calendar[Date]. Verify the measures using the checkpoints below. Use Ctrl+S to save the project, then File → Save as → Power BI report (.pbix), where offered by Desktop. Capture screenshots after refresh and compare to the offline previews.
 6. For your own data, run the original Python pipeline or use the full CSV download from the existing [Streamlit app](https://demand-inventory-optimizer-tzxe4cudinbdcwgwj57dcw.streamlit.app/). Change DataFolder to the extracted results folder. Do not point Power BI at the raw input folder.
 
@@ -66,8 +66,8 @@ Procurement values use fixed 95% recommendations × current unit cost. Stock val
 | 95% simulated cost | 7,128.21 | 3,473.42 |
 | 95% savings (approx.) | 15.83% | 24.40% |
 
-Both output sets were generated using the pinned original forecasting dependencies. CSVs are synthetic samples. Verify product filters, both data sets, all six pages, service-target changes, and export to PBIX in Desktop before representing this upgrade as Desktop-verified.
+Both output sets were generated using the pinned original forecasting dependencies. CSVs are synthetic samples. All six pages were visually verified on the retail sample from the owner’s Desktop screenshots. The home essentials refresh, individual DAX calculations, and slicer interactions have not been independently tested in Desktop. Repeat these checks after changing the local DataFolder parameter.
 
 **Offline data-based design previews (not Desktop screenshots):** [Executive](previews/01-executive.png) · [Demand](previews/02-demand.png) · [Inventory](previews/03-inventory.png) · [Products](previews/04-products.png) · [Procurement](previews/05-procurement.png) · [Cost](previews/06-cost.png).
 
-Existing previously captured four-page Desktop screenshots remain in [docs/screenshots](../docs/screenshots/). Do not substitute previews for new screenshots during a portfolio review.
+**Actual six-page Desktop screenshots (retail sample):** [Executive](desktop-01-executive-overview.webp) · [Demand](desktop-02-demand-analysis.webp) · [Inventory](desktop-03-inventory-actions.webp) · [Products](desktop-04-product-performance.webp) · [Procurement](desktop-05-procurement-planning.webp) · [Cost](desktop-06-cost-and-service.webp). Older four-page Desktop screenshots remain in [docs/screenshots](../docs/screenshots/) as historical references.
