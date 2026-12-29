@@ -1,0 +1,16 @@
+product_id,product_name,category,policy,sim_days,units_sold,units_lost,fill_rate,stockout_days,avg_inventory,n_orders,holding_cost,ordering_cost,stockout_cost,total_cost
+101,Dishwashing Liquid,Cleaning,baseline,84,1364.0,0.0,100.0,0,153.54,6,357.58,960,0.0,1317.58
+101,Dishwashing Liquid,Cleaning,optimized_0.900,84,1364.0,0.0,100.0,0,214.31,3,499.13,480,0.0,979.13
+101,Dishwashing Liquid,Cleaning,optimized_0.950,84,1364.0,0.0,100.0,0,219.41,3,511.01,480,0.0,991.01
+101,Dishwashing Liquid,Cleaning,optimized_0.975,84,1364.0,0.0,100.0,0,224.58,3,523.04,480,0.0,1003.04
+101,Dishwashing Liquid,Cleaning,optimized_0.990,84,1364.0,0.0,100.0,0,229.57,3,534.66,480,0.0,1014.66
+102,Laundry Detergent,Cleaning,baseline,84,1126.0,0.0,100.0,0,123.7,7,628.55,1470,0.0,2098.55
+102,Laundry Detergent,Cleaning,optimized_0.900,84,1126.0,0.0,100.0,0,153.71,4,781.04,840,0.0,1621.04
+102,Laundry Detergent,Cleaning,optimized_0.950,84,1126.0,0.0,100.0,0,153.71,4,781.04,840,0.0,1621.04
+102,Laundry Detergent,Cleaning,optimized_0.975,84,1126.0,0.0,100.0,0,153.71,4,781.04,840,0.0,1621.04
+102,Laundry Detergent,Cleaning,optimized_0.990,84,1126.0,0.0,100.0,0,160.63,4,816.25,840,0.0,1656.25
+103,Paper Towels,Household,baseline,84,1680.0,0.0,100.0,0,198.66,6,338.32,840,0.0,1178.32
+103,Paper Towels,Household,optimized_0.900,84,1680.0,0.0,100.0,0,259.17,3,441.37,420,0.0,861.37
+103,Paper Towels,Household,optimized_0.950,84,1680.0,0.0,100.0,0,259.17,3,441.37,420,0.0,861.37
+103,Paper Towels,Household,optimized_0.975,84,1680.0,0.0,100.0,0,259.17,3,441.37,420,0.0,861.37
+103,Paper Towels,Household,optimized_0.990,84,1680.0,0.0,100.0,0,259.17,3,441.37,420,0.0,861.37

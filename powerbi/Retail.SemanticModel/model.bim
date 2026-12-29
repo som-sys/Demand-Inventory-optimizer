@@ -159,6 +159,41 @@
             "name": "Units sold",
             "expression": "SUM(sales_daily[units_sold])",
             "formatString": "#,0"
+          },
+          {
+            "name": "Estimated COGS",
+            "expression": "SUMX(sales_daily, sales_daily[units_sold] * RELATED(products[unit_cost]))",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Estimated gross profit",
+            "expression": "[Revenue] - [Estimated COGS]",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Estimated gross margin",
+            "expression": "DIVIDE([Estimated gross profit], [Revenue])",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "Revenue share",
+            "expression": "DIVIDE([Revenue], CALCULATE([Revenue], ALLSELECTED(products)))",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "Promo revenue",
+            "expression": "CALCULATE([Revenue], sales_daily[promo_flag] = 1)",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Promo revenue share",
+            "expression": "DIVIDE([Promo revenue], [Revenue])",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "Revenue ABC",
+            "expression": "IF(HASONEVALUE(products[product_id]), VAR CurrentRevenue = [Revenue] VAR Universe = ADDCOLUMNS(ALLSELECTED(products), \"@Revenue\", CALCULATE([Revenue])) VAR TotalRevenue = SUMX(Universe, [@Revenue]) VAR PriorRevenue = SUMX(FILTER(Universe, [@Revenue] > CurrentRevenue), [@Revenue]) VAR PriorShare = DIVIDE(PriorRevenue, TotalRevenue) RETURN IF(TotalRevenue > 0, SWITCH(TRUE(), PriorShare < 0.8, \"A\", PriorShare < 0.95, \"B\", \"C\")))",
+            "description": "Revenue-priority ABC using prior cumulative revenue; ties share a class; thresholds 80% and 95% in the selected product universe."
           }
         ]
       },
@@ -219,6 +254,16 @@
           {
             "name": "Expected units",
             "expression": "SUM(forecasts[forecast])",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Lower estimate sum",
+            "expression": "SUM(forecasts[forecast_lower])",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Upper estimate sum",
+            "expression": "SUM(forecasts[forecast_upper])",
             "formatString": "#,0"
           }
         ]
@@ -304,6 +349,16 @@
             "name": "Predicted units",
             "expression": "CALCULATE(SUM(backtest_predictions[forecast]), backtest_predictions[selected_model] = 1)",
             "formatString": "#,0"
+          },
+          {
+            "name": "Selected WAPE",
+            "expression": "DIVIDE(CALCULATE(SUMX(backtest_predictions, ABS(backtest_predictions[actual] - backtest_predictions[forecast])), backtest_predictions[selected_model] = 1), [Actual units])",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "Selected bias",
+            "expression": "DIVIDE([Predicted units] - [Actual units], [Actual units])",
+            "formatString": "0.00%"
           }
         ]
       },
@@ -454,6 +509,61 @@
             "name": "Stock value",
             "expression": "SUMX(inventory_recommendations, inventory_recommendations[on_hand] * RELATED(products[unit_cost]))",
             "formatString": "#,0"
+          },
+          {
+            "name": "Scenario safety stock",
+            "expression": "SUMX(inventory_recommendations, NORM.S.INV([Selected service target]) * inventory_recommendations[sigma_daily] * SQRT(inventory_recommendations[lead_time_days]))",
+            "formatString": "#,0.0"
+          },
+          {
+            "name": "Scenario reorder point",
+            "expression": "SUMX(inventory_recommendations, inventory_recommendations[avg_daily_forecast] * inventory_recommendations[lead_time_days] + NORM.S.INV([Selected service target]) * inventory_recommendations[sigma_daily] * SQRT(inventory_recommendations[lead_time_days]))",
+            "formatString": "#,0.0"
+          },
+          {
+            "name": "Scenario reorder count",
+            "expression": "COALESCE(COUNTROWS(FILTER(inventory_recommendations, inventory_recommendations[inventory_position] <= inventory_recommendations[avg_daily_forecast] * inventory_recommendations[lead_time_days] + NORM.S.INV([Selected service target]) * inventory_recommendations[sigma_daily] * SQRT(inventory_recommendations[lead_time_days]))),0)",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Scenario order units",
+            "expression": "SUMX(inventory_recommendations, VAR ROP = inventory_recommendations[avg_daily_forecast] * inventory_recommendations[lead_time_days] + NORM.S.INV([Selected service target]) * inventory_recommendations[sigma_daily] * SQRT(inventory_recommendations[lead_time_days]) VAR Q = MAX(1, inventory_recommendations[eoq]) RETURN IF(inventory_recommendations[inventory_position] <= ROP, ROUNDUP(MAX(1, ROUNDUP(DIVIDE(ROP - inventory_recommendations[inventory_position] + 1, Q), 0)) * inventory_recommendations[eoq], 0), 0))",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Suggested purchase value",
+            "expression": "SUMX(inventory_recommendations, inventory_recommendations[suggested_order_qty] * RELATED(products[unit_cost]))",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Scenario purchase value",
+            "expression": "SUMX(VALUES(products[product_id]), CALCULATE([Scenario order units]) * CALCULATE(MAX(products[unit_cost])))",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Average lead time",
+            "expression": "AVERAGE(inventory_recommendations[lead_time_days])",
+            "formatString": "0.0"
+          },
+          {
+            "name": "Lead-time demand",
+            "expression": "SUMX(inventory_recommendations, inventory_recommendations[avg_daily_forecast] * inventory_recommendations[lead_time_days])",
+            "formatString": "#,0.0"
+          },
+          {
+            "name": "Suggested order units",
+            "expression": "SUM(inventory_recommendations[suggested_order_qty])",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Excess stock value",
+            "expression": "SUM(inventory_recommendations[excess_value])",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Average coverage",
+            "expression": "AVERAGE(inventory_recommendations[days_of_cover])",
+            "formatString": "0.0"
           }
         ]
       },
@@ -616,6 +726,106 @@
             "name": "Savings at 95%",
             "expression": "VAR OptCost = CALCULATE([Total cost], simulation_results[policy] = \"optimized_0.950\") RETURN IF(NOT ISBLANK(OptCost), DIVIDE([Baseline cost] - OptCost, [Baseline cost]))",
             "formatString": "0.00%"
+          },
+          {
+            "name": "Optimized cost 95%",
+            "expression": "CALCULATE([Total cost], simulation_results[policy] = \"optimized_0.950\")",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Savings amount 95%",
+            "expression": "VAR Opt = [Optimized cost 95%] RETURN IF(NOT ISBLANK(Opt), [Baseline cost] - Opt)",
+            "formatString": "#,0"
+          }
+        ]
+      },
+      {
+        "name": "Calendar",
+        "columns": [
+          {
+            "name": "Date",
+            "sourceColumn": "Date",
+            "dataType": "dateTime",
+            "summarizeBy": "none",
+            "formatString": "yyyy-MM-dd",
+            "isKey": true
+          },
+          {
+            "name": "Year",
+            "sourceColumn": "Year",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Month",
+            "sourceColumn": "Month",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Month index",
+            "sourceColumn": "Month index",
+            "dataType": "int64",
+            "summarizeBy": "none",
+            "isHidden": true
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Calendar",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Dates = List.Combine({sales_daily[date], forecasts[date], backtest_predictions[date]}),",
+                "    Start = Date.From(List.Min(Dates)),",
+                "    Finish = Date.From(List.Max(Dates)),",
+                "    Raw = Table.FromList(List.Dates(Start, Duration.Days(Finish-Start)+1, #duration(1,0,0,0)), Splitter.SplitByNothing(), {\"Date\"}),",
+                "    Year = Table.AddColumn(Raw, \"Year\", each Date.Year([Date])),",
+                "    Month = Table.AddColumn(Year, \"Month\", each Date.ToText([Date], \"yyyy-MM\", \"en-US\")),",
+                "    Index = Table.AddColumn(Month, \"Month index\", each Date.Year([Date])*100+Date.Month([Date])),",
+                "    Typed = Table.TransformColumnTypes(Index, {{\"Date\", type datetime}, {\"Year\", Int64.Type}, {\"Month\", type text}, {\"Month index\", Int64.Type}}, \"en-US\")",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ],
+        "measures": []
+      },
+      {
+        "name": "Service target",
+        "columns": [
+          {
+            "name": "Target",
+            "sourceColumn": "Target",
+            "dataType": "double",
+            "summarizeBy": "none",
+            "formatString": "0.0%"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Service target",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Raw = Table.FromList(List.Transform({180..198}, each _ / 200), Splitter.SplitByNothing(), {\"Target\"}),",
+                "    Typed = Table.TransformColumnTypes(Raw, {{\"Target\", type number}}, \"en-US\")",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Selected service target",
+            "expression": "SELECTEDVALUE('Service target'[Target], 0.95)",
+            "formatString": "0.0%"
           }
         ]
       }
@@ -655,13 +865,34 @@
         "fromColumn": "product_id",
         "toTable": "products",
         "toColumn": "product_id"
+      },
+      {
+        "name": "sales_daily_Calendar",
+        "fromTable": "sales_daily",
+        "fromColumn": "date",
+        "toTable": "Calendar",
+        "toColumn": "Date"
+      },
+      {
+        "name": "forecasts_Calendar",
+        "fromTable": "forecasts",
+        "fromColumn": "date",
+        "toTable": "Calendar",
+        "toColumn": "Date"
+      },
+      {
+        "name": "backtest_predictions_Calendar",
+        "fromTable": "backtest_predictions",
+        "fromColumn": "date",
+        "toTable": "Calendar",
+        "toColumn": "Date"
       }
     ],
     "expressions": [
       {
         "name": "DataFolder",
         "kind": "m",
-        "expression": "\"C:\\Retail\\powerbi\\data\" meta [IsParameterQuery=true, Type=\"Text\", IsParameterQueryRequired=true]"
+        "expression": "\"C:\\Retail\\powerbi\\samples\\retail\" meta [IsParameterQuery=true, Type=\"Text\", IsParameterQueryRequired=true]"
       }
     ],
     "defaultPowerBIDataSourceVersion": "powerBI_V3",

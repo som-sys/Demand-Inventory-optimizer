@@ -1,0 +1,59 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.1.0/schema.json",
+  "name": "e69e80deaf429869de1c",
+  "position": {
+    "x": 20,
+    "y": 16,
+    "width": 295,
+    "height": 128,
+    "z": 1000,
+    "tabOrder": 1000
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "sales_daily"
+                    }
+                  },
+                  "Property": "Estimated gross profit"
+                }
+              },
+              "queryRef": "sales_daily.Estimated gross profit",
+              "displayName": "Estimated gross profit"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Estimated gross profit'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

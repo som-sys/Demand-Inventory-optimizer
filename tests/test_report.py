@@ -61,7 +61,7 @@ class ReportTests(unittest.TestCase):
     def test_page_layout(self):
         root = ROOT / "Retail.Report/definition/pages"
         pages = json.loads((root / "pages.json").read_text())["pageOrder"]
-        self.assertEqual(len(set(pages)), 4)
+        self.assertEqual(len(set(pages)), 6)
         for name in pages:
             page = json.loads((root / name / "page.json").read_text())
             boxes = []
@@ -81,9 +81,10 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(len(keys), len(rows("products")))
         fields = {}
         for table in model["tables"]:
-            data = rows(table["name"])
-            self.assertEqual(set(data[0]), {c["sourceColumn"] for c in table["columns"]})
-            self.assertTrue(all(r["product_id"] in keys for r in data))
+            if table["name"] not in {"Calendar", "Service target"}:
+                data = rows(table["name"])
+                self.assertEqual(set(data[0]), {c["sourceColumn"] for c in table["columns"]})
+                self.assertTrue(all(r["product_id"] in keys for r in data))
             for kind in ("Column", "Measure"):
                 fields[table["name"], kind] = {f["name"] for f in table[kind.lower()+"s"]}
         pages = ROOT / "Retail.Report/definition/pages"

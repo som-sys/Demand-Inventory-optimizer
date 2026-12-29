@@ -1,0 +1,177 @@
+// sales_daily
+Revenue =
+SUMX(sales_daily, sales_daily[units_sold] * sales_daily[price])
+// Format: #,0
+
+Units sold =
+SUM(sales_daily[units_sold])
+// Format: #,0
+
+Estimated COGS =
+SUMX(sales_daily, sales_daily[units_sold] * RELATED(products[unit_cost]))
+// Format: #,0
+
+Estimated gross profit =
+[Revenue] - [Estimated COGS]
+// Format: #,0
+
+Estimated gross margin =
+DIVIDE([Estimated gross profit], [Revenue])
+// Format: 0.0%
+
+Revenue share =
+DIVIDE([Revenue], CALCULATE([Revenue], ALLSELECTED(products)))
+// Format: 0.0%
+
+Promo revenue =
+CALCULATE([Revenue], sales_daily[promo_flag] = 1)
+// Format: #,0
+
+Promo revenue share =
+DIVIDE([Promo revenue], [Revenue])
+// Format: 0.0%
+
+// forecasts
+Expected units =
+SUM(forecasts[forecast])
+// Format: #,0
+
+Lower estimate sum =
+SUM(forecasts[forecast_lower])
+// Format: #,0
+
+Upper estimate sum =
+SUM(forecasts[forecast_upper])
+// Format: #,0
+
+// backtest_predictions
+Forecast error =
+IF(HASONEVALUE(backtest_predictions[model]), DIVIDE(SUMX(backtest_predictions, ABS(backtest_predictions[actual] - backtest_predictions[forecast])), SUM(backtest_predictions[actual])))
+// Format: 0.00%
+
+Actual units =
+CALCULATE(SUM(backtest_predictions[actual]), backtest_predictions[selected_model] = 1)
+// Format: #,0
+
+Predicted units =
+CALCULATE(SUM(backtest_predictions[forecast]), backtest_predictions[selected_model] = 1)
+// Format: #,0
+
+Selected WAPE =
+DIVIDE(CALCULATE(SUMX(backtest_predictions, ABS(backtest_predictions[actual] - backtest_predictions[forecast])), backtest_predictions[selected_model] = 1), [Actual units])
+// Format: 0.00%
+
+Selected bias =
+DIVIDE([Predicted units] - [Actual units], [Actual units])
+// Format: 0.00%
+
+// inventory_recommendations
+Reorder count =
+COALESCE(CALCULATE(COUNTROWS(inventory_recommendations), inventory_recommendations[status] = "Reorder now"), 0)
+// Format: #,0
+
+Products by status =
+COUNTROWS(inventory_recommendations)
+// Format: #,0
+
+Stock value =
+SUMX(inventory_recommendations, inventory_recommendations[on_hand] * RELATED(products[unit_cost]))
+// Format: #,0
+
+Scenario safety stock =
+SUMX(inventory_recommendations, NORM.S.INV([Selected service target]) * inventory_recommendations[sigma_daily] * SQRT(inventory_recommendations[lead_time_days]))
+// Format: #,0.0
+
+Scenario reorder point =
+SUMX(inventory_recommendations, inventory_recommendations[avg_daily_forecast] * inventory_recommendations[lead_time_days] + NORM.S.INV([Selected service target]) * inventory_recommendations[sigma_daily] * SQRT(inventory_recommendations[lead_time_days]))
+// Format: #,0.0
+
+Scenario reorder count =
+COALESCE(COUNTROWS(FILTER(inventory_recommendations, inventory_recommendations[inventory_position] <= inventory_recommendations[avg_daily_forecast] * inventory_recommendations[lead_time_days] + NORM.S.INV([Selected service target]) * inventory_recommendations[sigma_daily] * SQRT(inventory_recommendations[lead_time_days]))),0)
+// Format: #,0
+
+Scenario order units =
+SUMX(inventory_recommendations, VAR ROP = inventory_recommendations[avg_daily_forecast] * inventory_recommendations[lead_time_days] + NORM.S.INV([Selected service target]) * inventory_recommendations[sigma_daily] * SQRT(inventory_recommendations[lead_time_days]) VAR Q = MAX(1, inventory_recommendations[eoq]) RETURN IF(inventory_recommendations[inventory_position] <= ROP, ROUNDUP(MAX(1, ROUNDUP(DIVIDE(ROP - inventory_recommendations[inventory_position] + 1, Q), 0)) * inventory_recommendations[eoq], 0), 0))
+// Format: #,0
+
+Suggested purchase value =
+SUMX(inventory_recommendations, inventory_recommendations[suggested_order_qty] * RELATED(products[unit_cost]))
+// Format: #,0
+
+Scenario purchase value =
+SUMX(VALUES(products[product_id]), CALCULATE([Scenario order units]) * CALCULATE(MAX(products[unit_cost])))
+// Format: #,0
+
+Average lead time =
+AVERAGE(inventory_recommendations[lead_time_days])
+// Format: 0.0
+
+Lead-time demand =
+SUMX(inventory_recommendations, inventory_recommendations[avg_daily_forecast] * inventory_recommendations[lead_time_days])
+// Format: #,0.0
+
+Suggested order units =
+SUM(inventory_recommendations[suggested_order_qty])
+// Format: #,0
+
+Excess stock value =
+SUM(inventory_recommendations[excess_value])
+// Format: #,0
+
+Average coverage =
+AVERAGE(inventory_recommendations[days_of_cover])
+// Format: 0.0
+
+// simulation_results
+Total cost =
+IF(HASONEVALUE(simulation_results[policy]), SUM(simulation_results[total_cost]))
+// Format: #,0
+
+Holding =
+IF(HASONEVALUE(simulation_results[policy]), SUM(simulation_results[holding_cost]))
+// Format: #,0
+
+Orders =
+IF(HASONEVALUE(simulation_results[policy]), SUM(simulation_results[ordering_cost]))
+// Format: #,0
+
+Lost sales cost =
+IF(HASONEVALUE(simulation_results[policy]), SUM(simulation_results[stockout_cost]))
+// Format: #,0
+
+Shortage days =
+IF(HASONEVALUE(simulation_results[policy]), SUM(simulation_results[stockout_days]))
+// Format: #,0
+
+Unit fill rate =
+IF(HASONEVALUE(simulation_results[policy]), DIVIDE(SUM(simulation_results[units_sold]), SUM(simulation_results[units_sold]) + SUM(simulation_results[units_lost])))
+// Format: 0.00%
+
+Mean fill rate =
+IF(HASONEVALUE(simulation_results[policy]), AVERAGE(simulation_results[fill_rate])/100)
+// Format: 0.00%
+
+Baseline cost =
+CALCULATE([Total cost], simulation_results[policy] = "baseline")
+// Format: #,0
+
+Savings at 95% =
+VAR OptCost = CALCULATE([Total cost], simulation_results[policy] = "optimized_0.950") RETURN IF(NOT ISBLANK(OptCost), DIVIDE([Baseline cost] - OptCost, [Baseline cost]))
+// Format: 0.00%
+
+Optimized cost 95% =
+CALCULATE([Total cost], simulation_results[policy] = "optimized_0.950")
+// Format: #,0
+
+Savings amount 95% =
+VAR Opt = [Optimized cost 95%] RETURN IF(NOT ISBLANK(Opt), [Baseline cost] - Opt)
+// Format: #,0
+
+// Service target
+Selected service target =
+SELECTEDVALUE('Service target'[Target], 0.95)
+// Format: 0.0%
+
+// sales_daily
+Revenue ABC =
+IF(HASONEVALUE(products[product_id]), VAR CurrentRevenue = [Revenue] VAR Universe = ADDCOLUMNS(ALLSELECTED(products), "@Revenue", CALCULATE([Revenue])) VAR TotalRevenue = SUMX(Universe, [@Revenue]) VAR PriorRevenue = SUMX(FILTER(Universe, [@Revenue] > CurrentRevenue), [@Revenue]) VAR PriorShare = DIVIDE(PriorRevenue, TotalRevenue) RETURN IF(TotalRevenue > 0, SWITCH(TRUE(), PriorShare < 0.8, "A", PriorShare < 0.95, "B", "C")))

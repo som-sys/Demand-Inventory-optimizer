@@ -1,0 +1,143 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.1.0/schema.json",
+  "name": "624fb6e443444a06bf54",
+  "position": {
+    "x": 20,
+    "y": 298,
+    "width": 1240,
+    "height": 402,
+    "z": 9000,
+    "tabOrder": 9000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "products"
+                    }
+                  },
+                  "Property": "product_name"
+                }
+              },
+              "queryRef": "products.product_name",
+              "displayName": "Product"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "inventory_recommendations"
+                    }
+                  },
+                  "Property": "status"
+                }
+              },
+              "queryRef": "inventory_recommendations.status",
+              "displayName": "Status at 95%"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "inventory_recommendations"
+                    }
+                  },
+                  "Property": "inventory_position"
+                }
+              },
+              "queryRef": "inventory_recommendations.inventory_position",
+              "displayName": "Position"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "inventory_recommendations"
+                    }
+                  },
+                  "Property": "Scenario safety stock"
+                }
+              },
+              "queryRef": "inventory_recommendations.Scenario safety stock",
+              "displayName": "Scenario safety stock"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "inventory_recommendations"
+                    }
+                  },
+                  "Property": "Scenario reorder point"
+                }
+              },
+              "queryRef": "inventory_recommendations.Scenario reorder point",
+              "displayName": "Scenario reorder point"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "inventory_recommendations"
+                    }
+                  },
+                  "Property": "Scenario order units"
+                }
+              },
+              "queryRef": "inventory_recommendations.Scenario order units",
+              "displayName": "Scenario order units"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "inventory_recommendations"
+                    }
+                  },
+                  "Property": "days_of_cover"
+                }
+              },
+              "queryRef": "inventory_recommendations.days_of_cover",
+              "displayName": "Days cover"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Live plan · fixed snapshot status shown for reference'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

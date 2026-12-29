@@ -18,7 +18,7 @@ def test_local_markdown_links():
 def test_demo_matches_example():
     folder = ROOT / "example"
     with ZipFile(folder / "retail-upload.zip") as demo:
-        assert sorted(demo.namelist()) == sorted(p.name for p in folder.glob("*.csv"))
+        assert sorted(demo.namelist()) == ["inventory_snapshot.csv", "products.csv", "sales_daily.csv"]
         for name in demo.namelist():
             assert demo.read(name).decode().splitlines() == (folder / name).read_text().splitlines()
 
