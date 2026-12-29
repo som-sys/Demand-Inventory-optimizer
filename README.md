@@ -1,10 +1,10 @@
 # Retail Intelligence — Demand Forecasting & Inventory Planning with Power BI
 
-[**Open the live dashboard**](https://demand-inventory-optimizer-tzxe4cudinbdcwgwj57dcw.streamlit.app/) · [**Download the sample ZIP**](https://raw.githubusercontent.com/som-sys/Demand-Inventory-optimizer/main/example/retail-upload.zip) · [Use your own data](GUIDE.md) · [Power BI report](powerbi/POWERBI_GUIDE.md)
+[**Open the live dashboard**](https://demand-inventory-optimizer-tzxe4cudinbdcwgwj57dcw.streamlit.app/) · [**Download the sample ZIP**](https://raw.githubusercontent.com/som-sys/Demand-Inventory-optimizer/main/example/retail-upload.zip) · [Use your own data](GUIDE.md) · [Download the PBIX](powerbi/Demand-Inventory-Optimizer.pbix) · [Power BI guide](powerbi/POWERBI_GUIDE.md)
 
 ## Power BI business intelligence report
 
-The main analytics deliverable is the six-page [Power BI Desktop project](powerbi/Retail.pbip). The existing Python engine supplies forecasts and simulation data; SQL validates business totals. The intended presentation emphasis is Power BI (75%), Python (15%) and SQL (10%) — a portfolio positioning target, not a measured code or runtime split.
+The main analytics deliverable is a six-page [Power BI Desktop report (.pbix)](powerbi/Demand-Inventory-Optimizer.pbix), with 43 visuals, a saved retail sample model and a version-controlled [PBIP project](powerbi/Retail.pbip). The existing Python engine supplies forecasts and simulation data; SQL validates business totals. The intended presentation emphasis is Power BI (75%), Python (15%) and SQL (10%) — a portfolio positioning target, not a measured code or runtime split.
 
 | Report page | Business question |
 |---|---|
@@ -17,13 +17,21 @@ The main analytics deliverable is the six-page [Power BI Desktop project](powerb
 
 The project contains a star-schema semantic model, Power Query, DAX measures, two ready-to-refresh sample result sets and offline design previews. [Setup and verification](powerbi/POWERBI_GUIDE.md) · [DAX](powerbi/MEASURES.dax) · [SQL checks](sql/powerbi_reconciliation.sql) · [Sample data](powerbi/samples/README.md).
 
-![Offline executive design preview based on home essentials sample data — not a Power BI screenshot](powerbi/previews/01-executive.png)
+### Power BI Desktop screenshots
 
-![Offline product performance design preview — not a Power BI screenshot](powerbi/previews/04-products.png)
+Captured from the actual refreshed six-page Power BI Desktop report using the included synthetic retail data. The figures are sample results, not real business outcomes.
 
-More previews: [Demand](powerbi/previews/02-demand.png) · [Inventory](powerbi/previews/03-inventory.png) · [Procurement](powerbi/previews/05-procurement.png) · [Cost and service](powerbi/previews/06-cost.png).
+| Executive overview | Demand analysis |
+|---|---|
+| ![Executive overview](powerbi/desktop-01-executive-overview.webp) | ![Demand analysis](powerbi/desktop-02-demand-analysis.webp) |
+| **Inventory actions** | **Product performance** |
+| ![Inventory actions](powerbi/desktop-03-inventory-actions.webp) | ![Product performance](powerbi/desktop-04-product-performance.webp) |
+| **Procurement planning** | **Cost and service** |
+| ![Procurement planning](powerbi/desktop-05-procurement-planning.webp) | ![Cost and service](powerbi/desktop-06-cost-and-service.webp) |
 
-**Verification status:** the six-page PBIP source and sample exports have been prepared; Power BI Desktop refresh, report rendering and PBIX export must still be verified on Windows. The older four-page Desktop screenshots retained below are historical.
+**Sample findings:** historical revenue 3,310,900; 3,093 expected units over 28 days; 10.02% selected-model holdout WAPE; four products flagged for reorder at the 95% target; and 15.83% lower simulated inventory policy cost.
+
+**Verification status:** the owner opened and refreshed the retail sample in Power BI Desktop and captured all six populated pages. The saved PBIX was inspected for package integrity, its embedded data model, six report pages and 43 visuals. Individual DAX calculations and slicer interactions have not been independently tested in Desktop; the home essentials refresh remains to be checked. To refresh on another PC, update the DataFolder parameter to the local sample export directory. The [offline previews](powerbi/previews/) and older four-page captures remain historical design references.
 
 ## Original forecasting and app workflow
 
