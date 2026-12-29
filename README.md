@@ -28,6 +28,16 @@ Use the [sample ZIP](example/retail-upload.zip) to load all three tables togethe
 
 The first screenshot is from the live public application, and the remaining two show the current running local application using the same included synthetic data. The older screenshots remain in the repository for historical reference.
 
+### Another sample: home essentials
+
+[**Download the combined CSV**](https://raw.githubusercontent.com/som-sys/Demand-Inventory-optimizer/main/example/home_essentials_combined.csv) · [View the file](example/home_essentials_combined.csv)
+
+This synthetic shop contains 630 product-day rows across 210 days for dishwashing liquid, laundry detergent and paper towels. Sales, prices, promotion flags, product costs, supplier lead times and the stock snapshot are included in one CSV. Upload this file by itself; the app separates the three input tables automatically.
+
+The live dashboard produced 84 forecast rows (28 days for each of three products), forecast 1,390 units, recommended an immediate reorder for one product and showed a 24.4% simulated cost saving at the 95% service target. These are results for this synthetic example only, not real retail savings.
+
+![Live home essentials CSV forecast and inventory dashboard](assets/screenshots/home-essentials-forecast.jpg)
+
 ## How well does it forecast?
 
 The first 28 days of the backtest decide which model the shop will use. The app refits the models before each of the next three 28-day periods. The table covers only those last 84 days. WAPE measures total absolute error as a percentage of units sold. Lower is better.
